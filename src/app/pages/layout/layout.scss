@@ -1,0 +1,30 @@
+:host { display: block; min-height: 100dvh; }
+.pastille { display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 9px; font-weight: 800; color: #fff;
+  background: linear-gradient(135deg, #f59e0b, #fbbf24); }
+.pastille.grande { width: 2.5rem; height: 2.5rem; border-radius: 12px; font-size: 1.3rem; }
+.topbar { display: none; align-items: center; gap: .6rem; padding: .6rem 1rem; color: #fff; position: sticky; top: 0; z-index: 20;
+  background: linear-gradient(90deg, #0b3b38, #0f766e); }
+.burger { background: none; border: 0; color: #fff; font-size: 1.3rem; cursor: pointer; }
+.cadre { display: flex; min-height: 100dvh; }
+.menu { width: 15rem; color: #fff; display: flex; flex-direction: column; padding: 1.1rem .8rem; gap: .3rem; position: sticky; top: 0; height: 100dvh;
+  background: linear-gradient(180deg, #0b3b38 0%, #0f5c56 100%); }
+.marque { display: flex; align-items: center; gap: .7rem; padding: .2rem .4rem 1.2rem; }
+.marque strong { display: block; letter-spacing: .08em; font-size: 1.1rem; }
+.marque small { color: #99f6e4; font-size: .7rem; }
+.menu a, .sortie { display: flex; align-items: center; gap: .7rem; color: #ccfbf1; text-decoration: none; padding: .7rem .85rem; border-radius: 12px;
+  background: none; border: 0; font: inherit; cursor: pointer; text-align: left; transition: background .15s, transform .15s; border-left: 3px solid transparent; }
+.menu a:hover, .sortie:hover { background: rgba(255,255,255,.1); transform: translateX(3px); }
+.menu a.actif { background: rgba(255,255,255,.16); color: #fff; border-left-color: var(--accent); }
+.espace { flex: 1; }
+.profil { display: flex; align-items: center; gap: .6rem; padding: .6rem .85rem; font-size: .8rem; color: #99f6e4; overflow: hidden; }
+.profil span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contenu { flex: 1; min-width: 0; padding: 1.5rem; max-width: 80rem; }
+.erreur { background: #fee2e2; color: #991b1b; padding: .6rem .8rem; border-radius: 10px; }
+.voile { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 25; }
+@media (max-width: 800px) {
+  .topbar { display: flex; }
+  .cadre { display: block; }
+  .menu { position: fixed; z-index: 30; top: 0; left: 0; transform: translateX(-100%); transition: transform .25s; box-shadow: var(--ombre-fort); }
+  .menu.ouvert { transform: none; }
+  .contenu { padding: .9rem; }
+}

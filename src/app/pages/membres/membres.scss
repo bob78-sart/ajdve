@@ -1,0 +1,25 @@
+.entete { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+h1 { margin: 0; color: var(--brand); }
+.sous { margin: .15rem 0 0; color: var(--muted); font-size: .9rem; }
+.puces { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 .7rem; }
+.chip { border: 1px solid #cbd5e1; background: #fff; color: var(--ink); padding: .4rem .9rem; border-radius: 999px; cursor: pointer; font: inherit; font-size: .85rem;
+  transition: all .15s; }
+.chip b { margin-left: .3rem; color: var(--brand); }
+.chip:hover { border-color: var(--brand-2); transform: translateY(-1px); }
+.chip.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+.chip.on b { color: #fde68a; }
+.recherche { position: relative; display: block; margin-bottom: .8rem; }
+.recherche i { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.recherche input { width: 100%; padding-left: 2.4rem; border-radius: 999px; }
+.tableau { overflow-x: auto; background: var(--card); border-radius: var(--radius); box-shadow: var(--ombre); }
+.qui { display: flex; align-items: center; gap: .7rem; }
+.avatar { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; color: #fff; font-weight: 700; font-size: .85rem; flex-shrink: 0; }
+.nom { font-weight: 600; }
+small { color: var(--muted); }
+.etat { padding: .2rem .65rem; border-radius: 999px; font-size: .75rem; background: #e2e8f0; color: #475569; }
+.etat.actif { background: #ccfbf1; color: #0f766e; }
+.actions { white-space: nowrap; text-align: right; }
+.vide { text-align: center; color: var(--muted); padding: 1.5rem; }
+.champs { display: flex; flex-direction: column; gap: .4rem; }
+.champs label { font-size: .85rem; color: #334155; margin-top: .4rem; }
+.erreur { color: #b91c1c; font-size: .9rem; }

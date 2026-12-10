@@ -1,0 +1,78 @@
+<section class="hero apparait">
+  <div>
+    <p class="salut">Solde du compte de l'association</p>
+    <p class="gros"><app-compteur [valeur]="d.solde()" [euros]="true" /></p>
+    <p class="date">Au {{ aujourdhui | date: 'd MMMM y' }}</p>
+  </div>
+  <div class="hero-puces">
+    <a routerLink="/membres" class="puce"><i class="pi pi-users"></i> <b><app-compteur [valeur]="actifs()" /></b> membres actifs</a>
+    <span class="puce"><i class="pi pi-wallet"></i> <b>{{ d.totalCotisations() | currency: 'EUR' : 'symbol' : '1.0-2' }}</b> encaissés</span>
+  </div>
+</section>
+
+<section class="kpis">
+  <div class="kpi apparait" style="--c:#0d9488; --d:.05s">
+    <i class="pi pi-money-bill"></i><span>Cotisations</span>
+    <strong><app-compteur [valeur]="d.totalCotisations()" [euros]="true" /></strong>
+  </div>
+  <div class="kpi apparait" style="--c:#f59e0b; --d:.1s">
+    <i class="pi pi-gift"></i><span>Dons</span>
+    <strong><app-compteur [valeur]="d.totalDons()" [euros]="true" /></strong>
+  </div>
+  <div class="kpi apparait" style="--c:#64748b; --d:.15s">
+    <i class="pi pi-building-columns"></i><span>Frais bancaires</span>
+    <strong><app-compteur [valeur]="d.totalFrais()" [euros]="true" /></strong>
+  </div>
+  <div class="kpi apparait" style="--c:#e11d48; --d:.2s">
+    <i class="pi pi-shopping-cart"></i><span>Dépenses</span>
+    <strong><app-compteur [valeur]="d.totalDepenses()" [euros]="true" /></strong>
+  </div>
+  <a routerLink="/membres" class="kpi cliquable apparait" style="--c:#0f766e; --d:.25s">
+    <i class="pi pi-user-plus"></i><span>Actifs</span>
+    <strong><app-compteur [valeur]="actifs()" /></strong>
+  </a>
+  <a routerLink="/membres" class="kpi cliquable apparait" style="--c:#94a3b8; --d:.3s">
+    <i class="pi pi-user-minus"></i><span>Inactifs</span>
+    <strong><app-compteur [valeur]="inactifs()" /></strong>
+  </a>
+</section>
+
+<section class="barre">
+  <h2>Bilan {{ anneeChoisie() }}</h2>
+  <p-select [options]="annees()" [ngModel]="anneeChoisie()" (ngModelChange)="annee.set($event)" />
+</section>
+
+<section class="duo">
+  <div class="panneau">
+    <h3>Cotisations par mois</h3>
+    <div class="graph">
+      <p-chart type="bar" [data]="donneesMois()" [options]="optionsBarres" height="280px" />
+    </div>
+  </div>
+  <div class="panneau">
+    <h3>Membres</h3>
+    <div class="graph">
+      <p-chart type="doughnut" [data]="donneesMembres()" [options]="optionsRond" height="280px" />
+    </div>
+  </div>
+</section>
+
+<section class="panneau">
+  <h3>Par trimestre</h3>
+  <div class="trimestres">
+    @for (t of trimestres(); track t.q) {
+      <div class="trim">
+        <b>T{{ t.q }} {{ anneeChoisie() }}</b>
+        <span>Inscrits <em>{{ t.inscrits }}</em></span>
+        <span>Montant <em>{{ t.montant | currency: 'EUR' : 'symbol' : '1.0-2' }}</em></span>
+        <span>Dépenses <em>{{ t.depenses | currency: 'EUR' : 'symbol' : '1.0-2' }}</em></span>
+        @if (t.libelles) { <small>{{ t.libelles }}</small> }
+      </div>
+    }
+  </div>
+  <p class="resume">
+    Résultat de {{ anneeChoisie() }} :
+    <b>{{ resultatAnnee() | currency: 'EUR' : 'symbol' : '1.2-2' }}</b>
+    <small>(cotisations + dons − frais − dépenses)</small>
+  </p>
+</section>

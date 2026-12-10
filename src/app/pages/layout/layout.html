@@ -1,0 +1,36 @@
+<header class="topbar">
+  <button class="burger" (click)="ouvert.set(!ouvert())" aria-label="Menu"><i class="pi pi-bars"></i></button>
+  <span class="pastille">A</span><strong>AJDVE</strong>
+</header>
+
+@if (ouvert()) { <div class="voile" (click)="ouvert.set(false)"></div> }
+
+<div class="cadre">
+  <nav class="menu" [class.ouvert]="ouvert()" (click)="ouvert.set(false)">
+    <div class="marque">
+      <span class="pastille grande">A</span>
+      <div><strong>AJDVE</strong><small>Jeunes vivant en Europe</small></div>
+    </div>
+
+    <a routerLink="/tableau" routerLinkActive="actif"><i class="pi pi-chart-line"></i> Tableau de bord</a>
+    <a routerLink="/accueil" routerLinkActive="actif"><i class="pi pi-chart-bar"></i> Statistiques</a>
+    <a routerLink="/membres" routerLinkActive="actif"><i class="pi pi-users"></i> Membres</a>
+    <a routerLink="/cotisations" routerLinkActive="actif"><i class="pi pi-wallet"></i> Cotisations</a>
+    <a routerLink="/bilans" routerLinkActive="actif"><i class="pi pi-chart-bar"></i> Bilan annuel</a>
+    <a routerLink="/projets" routerLinkActive="actif"><i class="pi pi-heart"></i> Projets</a>
+    <a routerLink="/documents" routerLinkActive="actif"><i class="pi pi-folder"></i> Documents</a>
+    <a routerLink="/import" routerLinkActive="actif"><i class="pi pi-upload"></i> Import Excel</a>
+
+    <span class="espace"></span>
+    <div class="profil">
+      <i class="pi pi-user"></i>
+      <span>{{ auth.user()?.email }}</span>
+    </div>
+    <button class="sortie" (click)="sortir()"><i class="pi pi-sign-out"></i> Déconnexion</button>
+  </nav>
+
+  <main class="contenu">
+    @if (d.erreur()) { <p class="erreur">{{ d.erreur() }}</p> }
+    <router-outlet />
+  </main>
+</div>

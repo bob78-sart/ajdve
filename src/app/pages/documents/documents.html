@@ -1,0 +1,93 @@
+<div class="entete apparait">
+  <div>
+    <h1>Documents</h1>
+    <p class="sous">Statuts, règlement, procès-verbaux : images, PDF ou liens, à consulter et à partager.</p>
+  </div>
+  @if (auth.isAdmin()) {
+    <p-button label="Ajouter" icon="pi pi-plus" (onClick)="ouvrirAjout()" />
+  }
+</div>
+
+<div class="chips">
+  @for (c of chips; track c) {
+    <button [class.actif]="categorie() === c" (click)="categorie.set(c)">{{ c }}</button>
+  }
+</div>
+
+@if (message() && !visibleAjout()) { <p class="erreur">{{ message() }}</p> }
+@if (chargement()) { <p class="info">Ouverture…</p> }
+
+<div class="grille">
+  @for (x of visibles(); track x.id) {
+    <div class="doc apparait" (click)="ouvrir(x)">
+      <div class="vignette">
+        @if (x.miniature) {
+          <img [src]="x.miniature" alt="" />
+        } @else {
+          <i class="pi" [class.pi-file-pdf]="x.type === 'pdf'" [class.pi-link]="x.type === 'lien'" [class.pi-image]="x.type === 'image'"></i>
+        }
+      </div>
+      <div class="texte">
+        <b>{{ x.titre }}</b>
+        <small>{{ x.categorie }} · {{ x.date | date: 'dd/MM/yyyy' }}</small>
+      </div>
+      @if (auth.isAdmin()) {
+        <button class="suppr" (click)="supprimer(x); $event.stopPropagation()" aria-label="Supprimer"><i class="pi pi-trash"></i></button>
+      }
+    </div>
+  } @empty {
+    <p class="info">Aucun document dans cette catégorie.</p>
+  }
+</div>
+
+@if (ouvert(); as o) {
+  <div class="viewer" (click)="fermer()">
+    <div class="barre" (click)="$event.stopPropagation()">
+      <b>{{ o.titre }}</b>
+      <div>
+        @if (o.type === 'image') {
+          <button (click)="zoom.set(!zoom())" aria-label="Agrandir">
+            <i class="pi" [class.pi-search-plus]="!zoom()" [class.pi-search-minus]="zoom()"></i>
+          </button>
+        }
+        <button (click)="fermer()" aria-label="Fermer"><i class="pi pi-times"></i></button>
+      </div>
+    </div>
+
+    @if (o.type === 'image') {
+      <div class="cadre" [class.zoom]="zoom()">
+        <img [src]="contenu()" [alt]="o.titre" (click)="$event.stopPropagation()" />
+      </div>
+      @if (images().length > 1) {
+        <button class="nav gauche" (click)="naviguer(-1); $event.stopPropagation()" aria-label="Précédent"><i class="pi pi-chevron-left"></i></button>
+        <button class="nav droite" (click)="naviguer(1); $event.stopPropagation()" aria-label="Suivant"><i class="pi pi-chevron-right"></i></button>
+      }
+    } @else {
+      <div class="pdf" (click)="$event.stopPropagation()">
+        <i class="pi pi-file-pdf"></i>
+        <b>{{ o.nomFichier || o.titre }}</b>
+        <a class="btn" [href]="pdfUrl()" target="_blank" rel="noopener">Ouvrir le PDF</a>
+        <a class="btn clair" [href]="pdfUrl()" [download]="o.nomFichier || 'document.pdf'">Télécharger</a>
+      </div>
+    }
+  </div>
+}
+
+<p-dialog header="Ajouter un document" [(visible)]="visibleAjout" [modal]="true" [draggable]="false" [style]="{ width: '28rem' }" [breakpoints]="{ '480px': '95vw' }">
+  <div class="champs">
+    <label>Titre</label>
+    <input type="text" [(ngModel)]="form.titre" placeholder="Ex. Règlement intérieur 2026" />
+    <label>Catégorie</label>
+    <p-select [options]="categories" [(ngModel)]="form.categorie" appendTo="body" [fluid]="true" />
+    <label>Fichier (image ou PDF)</label>
+    <input type="file" accept="image/*,application/pdf" (change)="choisir($event)" />
+    <small>PDF : 700 Ko maximum. Au-delà, utilisez un lien (Google Drive…).</small>
+    <label>Ou lien vers un document</label>
+    <input type="text" [(ngModel)]="form.lien" placeholder="https://..." />
+    @if (message()) { <p class="erreur">{{ message() }}</p> }
+  </div>
+  <ng-template #footer>
+    <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="visibleAjout.set(false)" />
+    <p-button label="Enregistrer" icon="pi pi-check" [loading]="enCours()" (onClick)="enregistrer()" />
+  </ng-template>
+</p-dialog>

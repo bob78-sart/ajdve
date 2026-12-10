@@ -1,0 +1,52 @@
+.entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+h1 { margin: 0; color: var(--brand); }
+.sous { color: var(--muted); margin: .2rem 0 1rem; }
+.ligne { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.resume { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .8rem; margin: .5rem 0 1rem; }
+.carte { display: flex; flex-direction: column; gap: .2rem; padding: 1rem; background: var(--card); border-radius: var(--radius); box-shadow: var(--ombre); border-top: 4px solid var(--brand-2); }
+.carte small { color: var(--muted); }
+.carte strong { font-size: 1.4rem; }
+.recherche { width: 100%; max-width: 26rem; margin-bottom: .8rem; }
+.erreur { background: #fee2e2; color: #991b1b; padding: .6rem .8rem; border-radius: 10px; }
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); gap: .9rem; align-items: start; }
+.projet { background: var(--card); border-radius: var(--radius); box-shadow: var(--ombre); overflow: hidden; transition: box-shadow .18s, transform .18s; }
+.projet:hover { box-shadow: var(--ombre-fort); transform: translateY(-3px); }
+.projet.ouvert { grid-column: 1 / -1; }
+.tete { all: unset; box-sizing: border-box; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 1.1rem; cursor: pointer;
+  border-left: 5px solid var(--accent); }
+.tete b { display: block; color: #134e4a; }
+.tete small { color: var(--muted); }
+.tete strong { color: var(--brand); font-size: 1.2rem; white-space: nowrap; }
+.t { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.t th { text-align: left; color: var(--muted); padding: .4rem 1.1rem; border-bottom: 2px solid #e2e8f0; }
+.t td { padding: .35rem 1.1rem; border-bottom: 1px solid #f1f5f9; }
+.t .d { text-align: right; } .t th.d { text-align: right; }
+.t tr.caisse td { background: #fffbeb; font-weight: 600; }
+.x { background: none; border: 0; color: #94a3b8; cursor: pointer; } .x:hover { color: #e11d48; }
+.ajout { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .8rem 1.1rem 1rem; }
+.court { width: 6rem; }
+.vide { color: var(--muted); text-align: center; padding: 1rem; }
+
+.etat { font-size: .7rem; font-weight: 600; padding: .1rem .55rem; border-radius: 999px; background: #e2e8f0; color: #475569; margin-left: .4rem; vertical-align: middle; }
+.etat.encours { background: #ccfbf1; color: #0f766e; }
+
+.onglets { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0 1rem; }
+.onglets button { border: 1px solid #cbd5e1; background: #fff; padding: .45rem 1rem; border-radius: 999px; cursor: pointer; font: inherit; font-size: .88rem; }
+.onglets button.actif { background: var(--brand); border-color: var(--brand); color: #fff; }
+.aide { color: var(--muted); font-size: .85rem; }
+.ligne-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0; }
+.formulaire { display: flex; flex-direction: column; gap: .5rem; background: var(--card); border-radius: var(--radius); padding: 1rem; box-shadow: var(--ombre); margin-bottom: 1rem; }
+.formulaire h3 { margin: 0; color: #134e4a; }
+.formulaire select, .formulaire textarea { font: inherit; padding: .5rem; border: 1px solid #cbd5e1; border-radius: 8px; }
+.prevu { border-left: 5px solid #14b8a6; }
+.prevu[data-type='Lucratif'] { border-left-color: #16a34a; }
+.prevu[data-type='Infrastructure'] { border-left-color: #0891b2; }
+.prevu[data-type='Social'] { border-left-color: #f59e0b; }
+.prevu .corps { padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: .2rem; position: relative; }
+.prevu .num { position: absolute; top: .8rem; right: 1rem; background: #0f766e; color: #fff; width: 1.8rem; height: 1.8rem; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .85rem; }
+.prevu b { color: #134e4a; padding-right: 2.2rem; }
+.prevu small { color: var(--muted); }
+.prevu .etiquette { font-weight: 600; }
+.prevu p { margin: .3rem 0; }
+.prevu ul { margin: 0; padding-left: 1.1rem; font-size: .85rem; color: #334155; }
+.prevu[data-type='Information'] { border-left-color: #94a3b8; background: #f8fafc; }

@@ -1,0 +1,33 @@
+<div class="page">
+  <span class="bulle b1"></span><span class="bulle b2"></span><span class="bulle b3"></span>
+
+  <form class="carte apparait" (ngSubmit)="connecter()">
+    <div class="logo">A</div>
+    <h1>AJDVE</h1>
+    <p class="sous">Association des jeunes vivant en Europe</p>
+
+    <span class="champ">
+      <i class="pi pi-envelope"></i>
+      <input pInputText name="email" type="email" placeholder="Adresse e-mail" autocomplete="username" [(ngModel)]="email" required />
+    </span>
+    <span class="champ">
+      <i class="pi pi-lock"></i>
+      <input pInputText name="mdp" type="password" placeholder="Mot de passe" autocomplete="current-password" [(ngModel)]="motDePasse" required />
+    </span>
+
+    @if (message()) {
+      <p class="msg" [class.ok]="ok()">{{ message() }}</p>
+    }
+
+    @if (uidNonAutorise()) {
+      <div class="uid">
+        <p>Ce compte n'est pas encore autorisé. Votre identifiant (UID) :</p>
+        <code>{{ uidNonAutorise() }}</code>
+        <p-button label="Se déconnecter" severity="secondary" size="small" (onClick)="deconnecter()" />
+      </div>
+    }
+
+    <p-button type="submit" label="Se connecter" icon="pi pi-sign-in" [loading]="enCours()" styleClass="w-full" />
+    <button type="button" class="lien" (click)="oublie()">Mot de passe oublié ?</button>
+  </form>
+</div>

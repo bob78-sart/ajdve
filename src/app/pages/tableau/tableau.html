@@ -1,0 +1,218 @@
+<div class="entete apparait">
+  <div>
+    <h1>Tableau de bord</h1>
+    <p class="sous">Suivi des cotisations des membres AJDVE</p>
+  </div>
+  <div class="actions">
+    <p-button label="Envoyer au groupe" icon="pi pi-send" (onClick)="ouvrirPartage()" />
+    <p-button label="Solde banque" icon="pi pi-building-columns" severity="secondary" [outlined]="true" (onClick)="ouvrirReglages()" />
+    <p-button label="Exporter en Excel" icon="pi pi-file-excel" severity="secondary" [loading]="enExport()" (onClick)="exporter()" />
+  </div>
+</div>
+@if (erreur()) { <p class="erreur">{{ erreur() }}</p> }
+
+<section class="hero apparait">
+  <div class="bloc">
+    <small>DATE DE DIFFUSION</small>
+    <strong>{{ dateAffichee() | date: 'dd/MM/yyyy' }}</strong>
+  </div>
+  <div class="bloc grand">
+    <small>SOLDE COMPTE AJDVE</small>
+    <strong><app-compteur [valeur]="soldeCompte()" [euros]="true" /></strong>
+    @if (d.parametres().dateBanque) {
+      <small class="sous-ligne">Solde du compte LCL saisi le {{ d.parametres().dateBanque | date: 'dd/MM/yyyy' }}</small>
+      @if (d.ecart() === 0) { <span class="pastille bon"><i class="pi pi-check"></i> écart 0 : cotisations et frais saisis = compte</span> }
+      @else if (d.ecart() > 0) { <span class="pastille mauvais"><i class="pi pi-exclamation-triangle"></i> écart {{ d.ecart() | currency: 'EUR' : 'symbol' : '1.2-2' }} : il manque des cotisations à saisir</span> }
+      @else { <span class="pastille mauvais"><i class="pi pi-info-circle"></i> écart {{ d.ecart() | currency: 'EUR' : 'symbol' : '1.2-2' }} : trop de cotisations saisies ou frais à saisir</span> }
+    } @else {
+      <small class="sous-ligne">Aucun solde bancaire saisi : cliquez sur « Solde banque »</small>
+    }
+  </div>
+  <div class="bloc">
+    <small>ANCIENNETÉ</small>
+    <strong>{{ anciennete }} {{ anciennete > 1 ? 'Ans' : 'An' }}</strong>
+  </div>
+</section>
+
+@if (!envoiFait()) {
+  <div class="rappel">
+    <span><i class="pi pi-bell"></i> Le point du mois n'a pas encore été envoyé au groupe.</span>
+    <button (click)="ouvrirPartage()">Préparer</button>
+  </div>
+}
+
+@if (reglagesOuverts()) {
+  <section class="panneau reglages apparait">
+    <h3>Solde du compte à la date de la saisie</h3>
+    <div class="ligne">
+      <label>Solde LCL (€)</label>
+      <input pInputText type="number" step="0.01" class="court" [(ngModel)]="banque" />
+      <label>au</label>
+      <input pInputText type="date" [(ngModel)]="dateBanque" />
+      <label>Fonds non affectés (€)</label>
+      <input pInputText type="number" step="0.01" class="court" [(ngModel)]="ajustement" />
+      <p-button label="Enregistrer" icon="pi pi-check" [loading]="enEnregistrement()" (onClick)="enregistrerReglages()" />
+    </div>
+    <p class="aide">À chaque saisie : mettez le montant visible sur le compte ce jour-là. L'écart doit être 0 avant de publier dans le groupe.</p>
+  </section>
+}
+
+<section class="kpis">
+  <div class="kpi apparait" style="--c:#0d9488; --d:.05s"><i class="pi pi-money-bill"></i><span>Cotisations saisies</span><strong><app-compteur [valeur]="d.totalCotisations()" [euros]="true" /></strong></div>
+  <div class="kpi apparait" style="--c:#64748b; --d:.15s"><i class="pi pi-building-columns"></i><span>Frais bancaires</span><strong><app-compteur [valeur]="d.totalFrais()" [euros]="true" /></strong></div>
+  <div class="kpi apparait" style="--c:#e11d48; --d:.2s"><i class="pi pi-shopping-cart"></i><span>Dépenses</span><strong><app-compteur [valeur]="d.totalDepenses()" [euros]="true" /></strong></div>
+  <div class="kpi apparait" style="--c:#7c3aed; --d:.25s"><i class="pi pi-lock"></i><span>Fonds non affectés</span><strong><app-compteur [valeur]="d.parametres().ajustement" [euros]="true" /></strong></div>
+  <div class="kpi apparait" style="--c:#0f766e; --d:.3s"><i class="pi pi-calculator"></i><span>Solde calculé</span><strong><app-compteur [valeur]="d.solde()" [euros]="true" /></strong></div>
+  <a routerLink="/membres" class="kpi apparait" style="--c:#14b8a6; --d:.35s"><i class="pi pi-user-plus"></i><span>Membres actifs</span><strong><app-compteur [valeur]="actifs()" /></strong></a>
+  <a routerLink="/membres" class="kpi apparait" style="--c:#94a3b8; --d:.4s"><i class="pi pi-user-minus"></i><span>Membres inactifs</span><strong><app-compteur [valeur]="inactifs()" /></strong></a>
+</section>
+
+<div class="duo">
+  <section class="panneau apparait">
+    <h3>Frais bancaires</h3>
+    <p class="gros-frais">{{ d.totalFrais() | currency: 'EUR' : 'symbol' : '1.2-2' }} <small>au total depuis octobre 2020</small></p>
+    @if (nbDoublons() > 0) {
+      <div class="rappel">
+        <span><i class="pi pi-exclamation-triangle"></i> {{ nbDoublons() }} ligne(s) de frais en double détectée(s).</span>
+        @if (auth.isAdmin()) { <button (click)="retirerDoublons()">Supprimer les doublons</button> }
+      </div>
+    }
+    <table class="t">
+      <thead><tr><th>Année</th><th class="d">Frais par mois</th><th class="d">Nbre de mois</th><th class="d">Total</th><th></th></tr></thead>
+      <tbody>
+        @for (l of fraisLignes(); track l.annee) {
+          <tr>
+            <td>{{ l.annee }}</td>
+            @if (auth.isAdmin()) {
+              <td class="d"><input pInputText type="number" step="0.01" min="0" class="mini" [(ngModel)]="l.mensuel" /></td>
+              <td class="d"><input pInputText type="number" step="1" min="0" max="12" class="mini" [(ngModel)]="l.nb" /></td>
+              <td class="d">{{ totalLigne(l) | currency: 'EUR' : 'symbol' : '1.2-2' }}</td>
+              <td class="d"><button class="ok-btn" title="Enregistrer" [disabled]="fraisEnCours()" (click)="enregistrerFrais(l)"><i class="pi pi-check"></i></button></td>
+            } @else {
+              <td class="d">{{ l.mensuel | currency: 'EUR' : 'symbol' : '1.2-2' }}</td><td class="d">{{ l.nb }}</td>
+              <td class="d">{{ totalLigne(l) | currency: 'EUR' : 'symbol' : '1.2-2' }}</td><td></td>
+            }
+          </tr>
+        }
+      </tbody>
+      <tfoot><tr><td colspan="3">Total</td><td class="d">{{ d.totalFrais() | currency: 'EUR' : 'symbol' : '1.2-2' }}</td><td></td></tr></tfoot>
+    </table>
+    <p class="aide">Comme dans l'Excel : frais par mois × nombre de mois de l'année. Pour l'année en cours, mettez à jour le nombre de mois chaque mois, puis cliquez sur ✓. Le solde calculé baisse du total.</p>
+  </section>
+
+  <section class="panneau apparait">
+    <h3>Bilan {{ bilanAnnee().annee }}</h3>
+    <table class="t">
+      <tbody>
+        <tr><td>Cotisations</td><td class="d">{{ bilanAnnee().cotisations | currency: 'EUR' : 'symbol' : '1.2-2' }}</td></tr>
+        <tr><td>Frais bancaires</td><td class="d">− {{ bilanAnnee().frais | currency: 'EUR' : 'symbol' : '1.2-2' }}</td></tr>
+        <tr><td>Dépenses</td><td class="d">− {{ bilanAnnee().depenses | currency: 'EUR' : 'symbol' : '1.2-2' }}</td></tr>
+      </tbody>
+      <tfoot><tr><td>Résultat {{ bilanAnnee().annee }}</td><td class="d">{{ bilanAnnee().resultat | currency: 'EUR' : 'symbol' : '1.2-2' }}</td></tr></tfoot>
+    </table>
+    <p class="aide">Solde calculé = cotisations + dons − frais − dépenses + fonds non affectés. Détails et graphiques : <a routerLink="/accueil">Statistiques</a>.</p>
+  </section>
+</div>
+
+<section class="compteurs">
+  <div class="compte vert apparait" style="--d:.05s"><span>✅</span><strong><app-compteur [valeur]="aJour().length" /></strong><small>A jour</small></div>
+  <div class="compte orange apparait" style="--d:.1s"><span>⏰</span><strong><app-compteur [valeur]="enRetard().length" /></strong><small>En retard</small></div>
+  <div class="compte rouge apparait" style="--d:.15s"><span>🛑</span><strong><app-compteur [valeur]="jamais().length" /></strong><small>Jamais cotisé</small></div>
+  <div class="compte gris apparait" style="--d:.2s"><span>⏸️</span><strong><app-compteur [valeur]="nc()" /></strong><small>Non concernés (NC)</small></div>
+</section>
+
+<div class="colonnes">
+  <section class="panneau apparait">
+    <h3>01 · Membres à jour</h3>
+    <div class="defil">
+      <table class="t">
+        <thead><tr><th>Prénoms</th><th>Ville</th><th class="d">Engagement mensuel</th></tr></thead>
+        <tbody>
+          @for (x of aJour(); track x.membre.id) {
+            <tr><td>{{ x.membre.prenom }}</td><td>{{ x.membre.ville }}</td><td class="d">{{ x.s.engagement }} €</td></tr>
+          } @empty { <tr><td colspan="3" class="vide">Personne pour l'instant</td></tr> }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panneau apparait large">
+    <h3>02 · Membres en retard</h3>
+    <div class="defil">
+      <table class="t">
+        <thead><tr><th>Prénoms</th><th>Ville</th><th class="d">Engagement mensuel</th><th class="d">Montant dû</th><th class="d">Total mois</th></tr></thead>
+        <tbody>
+          @for (x of enRetard(); track x.membre.id) {
+            <tr>
+              <td>{{ x.membre.prenom }}</td><td>{{ x.membre.ville }}</td>
+              <td class="d">{{ x.s.engagement }} €</td>
+              <td class="d du">{{ x.s.montantDu | currency: 'EUR' : 'symbol' : '1.0-2' }}</td>
+              <td class="d">{{ x.s.moisDus }}</td>
+            </tr>
+          } @empty { <tr><td colspan="5" class="vide">Personne en retard</td></tr> }
+        </tbody>
+        <tfoot><tr><td colspan="3">Total dû</td><td class="d du">{{ totalDu() | currency: 'EUR' : 'symbol' : '1.0-2' }}</td><td></td></tr></tfoot>
+      </table>
+    </div>
+  </section>
+
+  <section class="panneau apparait">
+    <h3>03 · Membres n'ayant jamais cotisé</h3>
+    <div class="defil">
+      <table class="t">
+        <thead><tr><th>Prénoms</th><th>Ville</th></tr></thead>
+        <tbody>
+          @for (x of jamais(); track x.membre.id) {
+            <tr><td>{{ x.membre.prenom }}</td><td>{{ x.membre.ville }}</td></tr>
+          } @empty { <tr><td colspan="2" class="vide">Personne</td></tr> }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<p class="aide">
+  Un membre est « à jour » quand tous les mois avant le mois en cours sont payés. Le montant dû couvre tous les mois non payés depuis l'inscription,
+  hors années « NC ». <a routerLink="/cotisations">Saisir une cotisation</a>
+</p>
+
+<p-dialog header="Envoyer au groupe" [(visible)]="visiblePartage" [modal]="true" [draggable]="false" [style]="{ width: '34rem' }" [breakpoints]="{ '700px': '96vw' }">
+  <div class="choix">
+    <button [class.actif]="typeDocument() === 'tableau'" (click)="choisirDocument('tableau')">Tableau de bord</button>
+    <button [class.actif]="typeDocument() === 'cotisations'" (click)="choisirDocument('cotisations')">Cotisations (à jour / en retard)</button>
+    <button [class.actif]="typeDocument() === 'point'" (click)="choisirDocument('point')">Point financier</button>
+    <button [class.actif]="typeDocument() === 'prevus'" (click)="choisirDocument('prevus')">Projets à réaliser</button>
+  </div>
+  <div class="choix">
+    <button [class.actif]="format() === 'pdf'" (click)="choisirFormat('pdf')">Fichier PDF</button>
+    <button [class.actif]="format() === 'image'" (click)="choisirFormat('image')">Image (PNG)</button>
+  </div>
+  @if (typeDocument() === 'cotisations') {
+    <label class="case"><input type="checkbox" [(ngModel)]="montants" (ngModelChange)="preparer()" /> Afficher les montants (solde, montants dus)</label>
+  }
+  @if (preparation()) {
+    <p>Préparation du document…</p>
+  } @else {
+    <div class="envoi">
+      @if (pret()) { <p class="ok"><i class="pi pi-check-circle"></i> Le document est prêt.</p> }
+      @if (apercu()) { <img class="apercu" [src]="apercu()" alt="Aperçu du document" /> }
+      <label>Message envoyé avec le document (modifiable)</label>
+      <textarea rows="9" [(ngModel)]="message"></textarea>
+      <label>Lien d'invitation du groupe WhatsApp (facultatif)</label>
+      <input pInputText type="text" [(ngModel)]="lienGroupe" placeholder="https://chat.whatsapp.com/..." />
+      @if (infoPartage()) { <p class="info">{{ infoPartage() }}</p> }
+    </div>
+  }
+  <ng-template #footer>
+    <div class="pied-dialogue">
+      @if (copieImagePossible) {
+        <p-button label="Copier l'image" icon="pi pi-copy" severity="secondary" [text]="true" [disabled]="!pret()" (onClick)="copierImage()" />
+      }
+      <p-button label="Télécharger" icon="pi pi-download" severity="secondary" [text]="true" [disabled]="!pret()" (onClick)="telechargerSeul()" />
+      <p-button label="Télécharger et ouvrir WhatsApp" icon="pi pi-external-link" severity="secondary" [disabled]="!pret()" (onClick)="telechargerEtOuvrir()" />
+      @if (partagePossible()) {
+        <p-button label="Partager (WhatsApp)" icon="pi pi-whatsapp" [disabled]="!pret()" (onClick)="partager()" />
+      }
+    </div>
+  </ng-template>
+</p-dialog>

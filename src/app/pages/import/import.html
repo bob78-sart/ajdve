@@ -1,0 +1,176 @@
+<h1>Import Excel</h1>
+<p class="sous">Chargez le fichier AJDVE : une feuille par année. Rien n'est écrit avant que vous cliquiez sur « Importer ».</p>
+
+<section class="panneau">
+  <h3>1. Fichier</h3>
+  <input type="file" accept=".xlsx" (change)="choisirFichier($event)" />
+  @if (fichier()) { <p class="ok"><i class="pi pi-file-excel"></i> {{ fichier() }}</p> }
+  @if (erreur()) { <p class="erreur">{{ erreur() }}</p> }
+</section>
+
+
+@if (classeur(); as c) {
+  <section class="panneau apparait vedette">
+    <h3><i class="pi pi-bolt"></i> Import du fichier complet</h3>
+    <p class="aide">Toutes les feuilles de cotisations, les dépenses, frais et inscrits de la feuille Bilans, et les projets sont lus d'un coup.</p>
+
+    <div class="defil">
+      <table class="t">
+        <thead><tr><th>Année</th><th>Feuille</th><th>Membres</th><th>Paiements</th><th>Cotisations</th><th>Montants du bilan</th><th></th></tr></thead>
+        <tbody>
+          @for (a of c.annees; track a.annee) {
+            <tr>
+              <td><b>{{ a.annee }}</b></td><td>{{ a.feuille }}</td><td>{{ a.nbMembres }}</td><td>{{ a.nbPaiements }}</td>
+              <td>{{ a.total | currency: 'EUR' : 'symbol' : '1.2-2' }}</td>
+              <td>{{ a.montantsBilan | currency: 'EUR' : 'symbol' : '1.2-2' }}</td>
+              <td>
+                @if (a.total === a.montantsBilan) { <span class="bon">✓</span> }
+                @else { <span class="mauvais">{{ a.total - a.montantsBilan | currency: 'EUR' : 'symbol' : '1.2-2' }} de plus que le bilan</span> }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="aide">Un écart « de plus que le bilan » vient de montants saisis en texte dans le fichier (« 5.00 € » au lieu de 5) : Excel ne les additionne pas, l'application si.</p>
+
+    @if (controle(); as k) {
+      <h4>Rapprochement avec la banque</h4>
+      <div class="puces">
+        <span class="chip">Cotisations <b>{{ k.cotisations | currency: 'EUR' : 'symbol' : '1.2-2' }}</b></span>
+        <span class="chip">Dons <b>{{ k.dons | currency: 'EUR' : 'symbol' : '1.2-2' }}</b></span>
+        <span class="chip">Frais bancaires <b>− {{ k.frais | currency: 'EUR' : 'symbol' : '1.2-2' }}</b></span>
+        <span class="chip">Dépenses <b>− {{ k.depenses | currency: 'EUR' : 'symbol' : '1.2-2' }}</b></span>
+      </div>
+      <div class="ligne marge">
+        <label>Fonds non affectés (€)</label>
+        <input pInputText type="number" step="0.01" class="court" [(ngModel)]="ajustement" (ngModelChange)="tick.update(n => n + 1)" />
+        <label>Solde du compte LCL (€)</label>
+        <input pInputText type="number" step="0.01" class="court" [(ngModel)]="soldeBanque" (ngModelChange)="tick.update(n => n + 1)" />
+        <label>au</label>
+        <input pInputText type="date" [(ngModel)]="dateBanque" />
+      </div>
+      <p class="solde">
+        Solde calculé : <b>{{ k.solde | currency: 'EUR' : 'symbol' : '1.2-2' }}</b> ·
+        Banque : <b>{{ soldeBanque | currency: 'EUR' : 'symbol' : '1.2-2' }}</b>
+        @if (k.ecart === 0) { <span class="bon">✓ écart 0 : prêt à diffuser</span> }
+        @else { <span class="mauvais">⚠ écart de {{ k.ecart | currency: 'EUR' : 'symbol' : '1.2-2' }}</span> }
+      </p>
+    }
+
+    <div class="puces">
+      <span class="chip"><b>{{ c.membres.length }}</b> membres</span>
+      <span class="chip"><b>{{ c.depenses.length }}</b> dépenses</span>
+      <span class="chip"><b>{{ c.bilans.length }}</b> trimestres d'inscrits</span>
+      <span class="chip"><b>{{ c.projets.length }}</b> projets</span>
+    </div>
+    @for (w of c.avertissements; track w) { <p class="erreur">{{ w }}</p> }
+
+    <p-button label="Importer tout le fichier" icon="pi pi-upload" [loading]="toutEnCours()" (onClick)="importerTout()" />
+    @if (toutMessage()) { <p class="ok">{{ toutMessage() }} <a routerLink="/tableau">Voir le tableau de bord</a></p> }
+  </section>
+  <h2 class="separe">Ou importer une seule feuille</h2>
+}
+
+@if (analyse(); as a) {
+  <section class="panneau apparait">
+    <h3>2. Feuille et année</h3>
+    <div class="ligne">
+      <label>Feuille</label>
+      <p-select [options]="feuilles()" [ngModel]="feuille" (ngModelChange)="choisirFeuille($event)" />
+      <label>Année</label>
+      <input pInputText type="number" class="court" [(ngModel)]="annee" />
+    </div>
+    @for (w of a.avertissements; track w) { <p class="erreur">{{ w }}</p> }
+  </section>
+
+  <section class="panneau apparait">
+    <h3>3. Ce qui sera importé</h3>
+    <div class="puces">
+      <span class="chip"><b>{{ a.lignes.length }}</b> membres ({{ nbActifs() }} actifs, {{ a.lignes.length - nbActifs() }} inactifs)</span>
+      <span class="chip"><b>{{ nbNouveaux() }}</b> nouveaux, {{ a.lignes.length - nbNouveaux() }} déjà connus</span>
+      <span class="chip"><b>{{ nbCotisations() }}</b> cotisations · {{ totalCotisations() | currency: 'EUR' : 'symbol' : '1.2-2' }}</span>
+      @if (don) { <span class="chip">Don <b>{{ don | currency: 'EUR' : 'symbol' : '1.2-2' }}</b></span> }
+    </div>
+
+    <h4>Contrôle par trimestre</h4>
+    <div class="defil">
+      <table class="t">
+        <thead><tr><th>Trimestre</th><th>Inscrits (fichier)</th><th>Payeurs trouvés</th><th>Montant (fichier)</th><th>Montant calculé</th><th></th><th>Dépenses</th></tr></thead>
+        <tbody>
+          @for (t of verif(); track t.q) {
+            <tr>
+              <td>T{{ t.q }}</td>
+              <td>{{ t.inscrits ?? '–' }}</td>
+              <td>{{ t.payeurs }}</td>
+              <td>{{ t.montantFichier === undefined ? '–' : (t.montantFichier | currency: 'EUR' : 'symbol' : '1.2-2') }}</td>
+              <td>{{ t.montantCalcule | currency: 'EUR' : 'symbol' : '1.2-2' }}</td>
+              <td>@if (t.montantFichier !== undefined) { <span [class.bon]="t.ecart === 0" [class.mauvais]="t.ecart !== 0">{{ t.ecart === 0 ? '✓' : '⚠ écart ' + t.ecart }}</span> }</td>
+              <td>{{ t.depenses }} @if (t.libelle) { <small>({{ t.libelle }})</small> }</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <h4>Don et solde de contrôle</h4>
+    <div class="ligne">
+      <label>Don de l'année (€)</label>
+      <input pInputText type="number" step="0.01" class="court" [(ngModel)]="don" />
+      <label>Solde annoncé (€, facultatif)</label>
+      <input pInputText type="number" step="0.01" class="court" [(ngModel)]="soldeAnnonce" />
+    </div>
+    <p class="aide">Le don et le solde de fin d'année ne sont pas toujours dans la feuille : saisissez-les ici si besoin (2020 : don 2,39 € et solde 597,39 €).</p>
+
+    <h4>Frais bancaires</h4>
+    <div class="ligne">
+      <label>Montant par mois (€)</label>
+      <input pInputText type="number" step="0.01" class="court" [(ngModel)]="fraisMontant" />
+      <label>Nombre de mois</label>
+      <input pInputText type="number" class="court" [(ngModel)]="fraisNb" />
+      <label>À partir du mois n°</label>
+      <input pInputText type="number" min="1" max="12" class="court" [(ngModel)]="fraisDebut" />
+    </div>
+    <p class="aide">Mettez 0 mois s'il n'y a pas de frais cette année (ce qui est le cas en 2020).</p>
+
+    @if (soldeAnnonce) {
+      <p class="solde">
+        Solde annoncé : <b>{{ soldeAnnonce | currency: 'EUR' : 'symbol' : '1.2-2' }}</b> ·
+        Résultat calculé de l'année : <b>{{ resultat() | currency: 'EUR' : 'symbol' : '1.2-2' }}</b>
+        @if (ecartSolde() === 0) { <span class="bon">✓ identique</span> }
+        @else { <span class="mauvais">⚠ écart de {{ ecartSolde() | currency: 'EUR' : 'symbol' : '1.2-2' }}</span> }
+      </p>
+    }
+
+    <h4>Membres</h4>
+    <div class="defil haut">
+      <table class="t">
+        <thead><tr><th>Prénom / nom</th><th>Ville</th><th>Tél.</th><th>Statut</th><th>Paiements</th><th></th></tr></thead>
+        <tbody>
+          @for (l of a.lignes; track $index) {
+            <tr>
+              <td>{{ l.prenom }}</td><td>{{ l.ville }}</td><td>{{ l.tel4 ? '…' + l.tel4 : '' }}</td>
+              <td>{{ l.statut }}</td>
+              <td>{{ resumePaiements(l) }}</td>
+              <td>@if (estNouveau(l)) { <span class="nouveau">nouveau</span> } @else { <small>connu</small> }</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panneau apparait">
+    <h3>4. Options et import</h3>
+    @if (dejaImportee()) {
+      <p class="erreur">Des données existent déjà pour {{ annee }}. Cochez « Remplacer » pour les effacer et réimporter (les membres ne sont pas supprimés).</p>
+    }
+    <label class="case"><input type="checkbox" [(ngModel)]="remplacer" /> Remplacer les données de {{ annee }} déjà présentes</label>
+    <label class="case"><input type="checkbox" [(ngModel)]="majStatut" /> Mettre à jour le statut (Actif/Inactif) des membres déjà connus <small>(à cocher pour la dernière année seulement)</small></label>
+
+    <p-button label="Importer {{ annee }}" icon="pi pi-upload" [loading]="enCours()" (onClick)="importer()" />
+    @if (message()) {
+      <p class="ok">{{ message() }} <a routerLink="/tableau">Voir le tableau de bord</a></p>
+    }
+  </section>
+}

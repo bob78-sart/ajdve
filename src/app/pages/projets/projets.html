@@ -1,0 +1,116 @@
+<div class="entete apparait">
+  <div>
+    <h1>Projets</h1>
+    <p class="sous">Soutiens et actions de l'association, avec la contribution de chacun.</p>
+  </div>
+  <div class="ligne">
+    <input pInputText placeholder="Nom du nouveau projet" [(ngModel)]="nouveauNom" (keyup.enter)="creer()" />
+    <p-button label="Ajouter" icon="pi pi-plus" (onClick)="creer()" />
+  </div>
+</div>
+
+<div class="onglets">
+  <button [class.actif]="vue() === 'realises'" (click)="vue.set('realises')">Réalisés et en cours ({{ d.projets().length }})</button>
+  <button [class.actif]="vue() === 'prevus'" (click)="vue.set('prevus')">À réaliser ({{ d.projetsPrevus().length }})</button>
+</div>
+
+@if (vue() === 'realises') {
+<section class="resume apparait">
+  <div class="carte"><small>Projets</small><strong>{{ d.projets().length }}</strong></div>
+  <div class="carte"><small>En cours</small><strong>{{ nbEnCours() }}</strong></div>
+  <div class="carte"><small>Total réuni</small><strong>{{ totalGeneral() | currency: 'EUR' : 'symbol' : '1.0-2' }}</strong></div>
+  <div class="carte"><small>Part de la caisse AJDVE</small><strong>{{ partCaisse() | currency: 'EUR' : 'symbol' : '1.0-2' }}</strong></div>
+</section>
+
+<input pInputText class="recherche" placeholder="Rechercher un projet ou un contributeur" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+@if (erreur()) { <p class="erreur">{{ erreur() }}</p> }
+
+<div class="grille">
+  @for (p of liste(); track p.id) {
+    <article class="projet apparait" [class.ouvert]="ouvert() === p.id">
+      <button class="tete" (click)="basculer(p)">
+        <div>
+          <b>{{ p.nom }} <span class="etat" [class.encours]="estEnCours(p)">{{ estEnCours(p) ? 'En cours' : 'Terminé' }}</span></b>
+          <small>{{ p.contributions.length }} contributeur{{ p.contributions.length > 1 ? 's' : '' }}
+            @if (part(p) > 0) { · dont {{ part(p) | currency: 'EUR' : 'symbol' : '1.0-2' }} de la caisse }</small>
+        </div>
+        <strong>{{ p.total | currency: 'EUR' : 'symbol' : '1.0-2' }}</strong>
+      </button>
+
+      @if (ouvert() === p.id) {
+        <table class="t">
+          <thead><tr><th>Contributeur</th><th>Ville</th><th class="d">Montant</th><th></th></tr></thead>
+          <tbody>
+            @for (c of triees(p); track $index) {
+              <tr [class.caisse]="c.caisse">
+                <td>{{ c.nom }}</td><td>{{ c.ville }}</td>
+                <td class="d">{{ c.montant | currency: 'EUR' : 'symbol' : '1.0-2' }}</td>
+                <td class="d"><button class="x" (click)="retirer(p, $index)" aria-label="Retirer"><i class="pi pi-times"></i></button></td>
+              </tr>
+            } @empty { <tr><td colspan="4" class="vide">Aucune contribution</td></tr> }
+          </tbody>
+        </table>
+        <div class="ajout">
+          <p-select [options]="options()" [(ngModel)]="choix" optionLabel="label" optionValue="value" placeholder="Contributeur" [filter]="true" appendTo="body" />
+          <input pInputText type="number" class="court" placeholder="€" [(ngModel)]="montant" />
+          <p-button icon="pi pi-plus" label="Ajouter" (onClick)="ajouter(p)" />
+          <p-button [icon]="estEnCours(p) ? 'pi pi-check-circle' : 'pi pi-replay'" severity="secondary" [outlined]="true"
+                    [label]="estEnCours(p) ? 'Marquer comme terminé' : 'Rouvrir (en cours)'" (onClick)="basculerStatut(p)" />
+          <p-button icon="pi pi-trash" severity="danger" [text]="true" label="Supprimer le projet" (onClick)="supprimer(p)" />
+        </div>
+      }
+    </article>
+  } @empty {
+    <p class="vide">Aucun projet. Importez le fichier complet (onglet PROJETS) ou ajoutez-en un.</p>
+  }
+</div>
+}
+
+@if (vue() === 'prevus') {
+  <p class="aide">Ce qui est <b>réalisé</b> se finance par les contributions des membres (onglet « Réalisés »). Ici, la liste de ce que l'association <b>souhaite réaliser</b> : elle est reprise dans le document « Projets à réaliser » de « Envoyer au groupe ».</p>
+  @if (erreur()) { <p class="erreur">{{ erreur() }}</p> }
+  @if (d.avertissementPrevus()) { <p class="erreur">{{ d.avertissementPrevus() }}</p> }
+  @if (auth.isAdmin()) {
+    <div class="ligne-actions">
+      <p-button label="Ajouter un projet à réaliser" icon="pi pi-plus" (onClick)="nouveauPrevu()" />
+      @if (manquants() > 0) { <p-button [label]="d.projetsPrevus().length ? 'Ajouter les éléments manquants du document (' + manquants() + ')' : 'Charger la liste des projets du document'" icon="pi pi-download" severity="secondary" (onClick)="chargerListeInitiale()" /> }
+    </div>
+  }
+  @if (formOuvert()) {
+    <section class="formulaire apparait">
+      <h3>{{ editId ? 'Modifier le projet' : 'Nouveau projet à réaliser' }}</h3>
+      <input pInputText placeholder="Nom du projet" [(ngModel)]="fNom" />
+      <input pInputText placeholder="Catégorie (ex. Eau & Assainissement)" [(ngModel)]="fCategorie" />
+      <select [(ngModel)]="fType">
+        @for (t of types; track t) { <option [ngValue]="t">{{ t }}</option> }
+      </select>
+      <input pInputText placeholder="Objectif en une phrase" [(ngModel)]="fObjectif" />
+      <textarea rows="4" placeholder="Détails : un point par ligne" [(ngModel)]="fDetails"></textarea>
+      <div class="ligne-actions">
+        <p-button label="Enregistrer" icon="pi pi-check" (onClick)="enregistrerPrevu()" />
+        <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="formOuvert.set(false)" />
+      </div>
+    </section>
+  }
+  <div class="grille">
+    @for (p of d.projetsPrevus(); track p.id) {
+      <article class="projet prevu apparait" [attr.data-type]="p.type">
+        <div class="corps">
+          @if (p.type !== 'Information') { <span class="num">{{ p.ordre }}</span> }
+          <b>{{ p.nom }}</b>
+          <small>{{ p.categorie }} · <span class="etiquette">{{ p.type }}</span></small>
+          <p>{{ p.objectif }}</p>
+          @if (p.details.length) { <ul>@for (x of p.details; track $index) { <li>{{ x }}</li> }</ul> }
+          @if (auth.isAdmin()) {
+            <div class="ligne-actions">
+              <p-button icon="pi pi-pencil" label="Modifier" severity="secondary" [text]="true" (onClick)="modifierPrevu(p)" />
+              <p-button icon="pi pi-trash" label="Retirer" severity="danger" [text]="true" (onClick)="supprimerPrevu(p)" />
+            </div>
+          }
+        </div>
+      </article>
+    } @empty {
+      <p class="vide">Aucun projet à réaliser pour l'instant.</p>
+    }
+  </div>
+}

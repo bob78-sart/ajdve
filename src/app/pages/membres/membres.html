@@ -1,0 +1,74 @@
+<div class="entete">
+  <div>
+    <h1>Membres</h1>
+    <p class="sous">{{ d.membres().length }} personnes enregistrées</p>
+  </div>
+  <p-button label="Ajouter" icon="pi pi-plus" (onClick)="ouvrir()" />
+</div>
+
+<div class="puces">
+  <button class="chip" [class.on]="filtreStatut() === ''" (click)="filtreStatut.set('')">Tous <b>{{ d.membres().length }}</b></button>
+  <button class="chip" [class.on]="filtreStatut() === 'Actif'" (click)="filtreStatut.set('Actif')">Actifs <b>{{ nb('Actif') }}</b></button>
+  <button class="chip" [class.on]="filtreStatut() === 'Inactif'" (click)="filtreStatut.set('Inactif')">Inactifs <b>{{ nb('Inactif') }}</b></button>
+</div>
+
+<span class="recherche">
+  <i class="pi pi-search"></i>
+  <input pInputText placeholder="Rechercher (prénom, ville, 4 chiffres)" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+</span>
+
+<div class="tableau apparait">
+  <p-table [value]="liste()" [paginator]="liste().length > 20" [rows]="20" dataKey="id" [rowHover]="true">
+    <ng-template #header>
+      <tr><th>Membre</th><th>Ville</th><th>Statut</th><th></th></tr>
+    </ng-template>
+    <ng-template #body let-m>
+      <tr>
+        <td>
+          <div class="qui">
+            <span class="avatar" [style.background]="couleur(m.prenom)">{{ initiales(m.prenom) }}</span>
+            <div>
+              <div class="nom">{{ m.prenom }}</div>
+              @if (m.tel4) { <small>Tél. …{{ m.tel4 }}</small> }
+            </div>
+          </div>
+        </td>
+        <td>{{ m.ville }}</td>
+        <td><span class="etat" [class.actif]="m.statut === 'Actif'">{{ m.statut }}</span></td>
+        <td class="actions">
+          <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" (onClick)="ouvrir(m)" />
+          <p-button icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger" (onClick)="supprimer(m)" />
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr><td colspan="4" class="vide">Aucun membre à afficher.</td></tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-dialog [(visible)]="dialogOuvert" [header]="form.id ? 'Modifier le membre' : 'Nouveau membre'"
+          [modal]="true" [draggable]="false" [style]="{ width: '26rem' }" [breakpoints]="{ '480px': '95vw' }">
+  <div class="champs">
+    <label for="prenom">Prénom / nom</label>
+    <input pInputText id="prenom" [(ngModel)]="form.prenom" />
+
+    <label for="ville">Ville</label>
+    <input pInputText id="ville" [(ngModel)]="form.ville" />
+
+    <label for="tel4">4 derniers chiffres du téléphone</label>
+    <input pInputText id="tel4" maxlength="4" inputmode="numeric" [(ngModel)]="form.tel4" />
+
+    <label for="eng">Cotisation mensuelle prévue</label>
+    <p-select inputId="eng" [options]="engagements" [(ngModel)]="form.engagement" placeholder="5 € (par défaut)" [showClear]="true" appendTo="body" />
+
+    <label>Statut</label>
+    <p-select [options]="statuts" [(ngModel)]="form.statut" appendTo="body" />
+
+    @if (erreur()) { <p class="erreur">{{ erreur() }}</p> }
+  </div>
+  <ng-template #footer>
+    <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="dialogOuvert = false" />
+    <p-button label="Enregistrer" icon="pi pi-check" [loading]="enCours()" (onClick)="enregistrer()" />
+  </ng-template>
+</p-dialog>
