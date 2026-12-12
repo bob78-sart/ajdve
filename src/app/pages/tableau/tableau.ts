@@ -8,7 +8,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { AuthService } from '../../core/auth.service';
 import { DonneesService } from '../../core/donnees.service';
 import { exporterClasseur } from '../../core/export-excel';
-import { RapportDonnees, avecPied, messageCotisations, messagePoint, messageProjetsPrevus, messageTableau } from '../../core/message';
+import { APP_URL, RapportDonnees, avecPied, messageCotisations, messagePoint, messageProjetsPrevus, messageTableau } from '../../core/message';
 import { arrondir } from '../../core/outils';
 import { Rendu, pdfDepuisImage, rendreCotisations, rendrePoint, rendreProjetsPrevus } from '../../core/rapport';
 import { anciennete, calculerSuivi } from '../../core/suivi';
@@ -27,6 +27,18 @@ export class Tableau {
   aujourdhui = new Date();
   enExport = signal(false);
   erreur = signal('');
+  lienConsultation = APP_URL + '/consultation';
+  lienCopie = signal(false);
+
+  async copierLien() {
+    try {
+      await navigator.clipboard.writeText(this.lienConsultation);
+      this.lienCopie.set(true);
+      setTimeout(() => this.lienCopie.set(false), 2500);
+    } catch {
+      this.erreur.set('Copie impossible : sélectionnez le lien et copiez-le à la main.');
+    }
+  }
 
   suivi = computed(() => calculerSuivi(this.d.membres(), this.d.cotisations(), this.aujourdhui));
   private _init = effect(() => { this.d.frais(); untracked(() => this.construireFrais()); });
@@ -171,6 +183,12 @@ export class Tableau {
     try { localStorage.setItem(cle, valeur); } catch { /* ignoré */ }
   }
 
+  /** « Prénom|Ville · …1234 » : le rendu met le prénom en gras et le reste en petit (distingue les homonymes) */
+  private etiquette(m: { prenom: string; ville: string; tel4: string }): string {
+    const detail = [m.ville, m.tel4 ? '…' + m.tel4 : ''].filter(Boolean).join(' · ');
+    return detail ? `${m.prenom}|${detail}` : m.prenom;
+  }
+
   private donneesRapport(): RapportDonnees {
     const type = this.typeDocument();
     const annee = this.aujourdhui.getFullYear();
@@ -192,9 +210,9 @@ export class Tableau {
       solde: this.soldeCompte(),
       recuMois,
       prevus: this.d.projetsPrevus().map((p) => ({ ordre: p.ordre, nom: p.nom, type: p.type, objectif: p.objectif, details: p.details, categorie: p.categorie })),
-      aJour: this.aJour().map((x) => x.membre.prenom),
-      retard: this.enRetard().map((x) => ({ nom: x.membre.prenom, mois: x.s.moisDus, montant: x.s.montantDu })),
-      jamais: this.jamais().map((x) => x.membre.prenom),
+      aJour: this.aJour().map((x) => this.etiquette(x.membre)),
+      retard: this.enRetard().map((x) => ({ nom: this.etiquette(x.membre), mois: x.s.moisDus, montant: x.s.montantDu })),
+      jamais: this.jamais().map((x) => this.etiquette(x.membre)),
       projets: this.d.projets().map((p) => ({ nom: p.nom, total: p.total, enCours: p.statut === 'En cours' })),
       bilan: { annee, cotisations, dons, frais, depenses: somme(depenses), resultat: arrondir(cotisations + dons - frais - somme(depenses)) },
       depensesAnnee: depenses.map((x) => ({ libelle: x.libelle, montant: x.montant })),

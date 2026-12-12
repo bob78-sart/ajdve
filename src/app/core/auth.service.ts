@@ -4,6 +4,7 @@ import {
   User,
   onAuthStateChanged,
   sendPasswordResetEmail,
+  signInAnonymously,
   signInWithEmailAndPassword,
   signOut,
 } from '@angular/fire/auth';
@@ -19,6 +20,9 @@ export class AuthService {
     const u = this.user();
     return !!u && environment.adminUids.includes(u.uid);
   });
+
+  /** Membre en simple consultation (connexion anonyme) */
+  invite = computed(() => !!this.user() && !this.isAdmin());
 
   constructor() {
     this.prete = new Promise<void>((resolve) => {
@@ -36,6 +40,11 @@ export class AuthService {
 
   login(email: string, motDePasse: string) {
     return signInWithEmailAndPassword(this.auth, email, motDePasse);
+  }
+
+  /** Lecture seule : aucun e-mail ni mot de passe */
+  loginInvite() {
+    return signInAnonymously(this.auth);
   }
 
   motDePasseOublie(email: string) {

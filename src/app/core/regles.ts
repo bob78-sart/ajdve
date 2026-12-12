@@ -13,6 +13,7 @@ export interface MembreRegles {
   tel4: string;
   statut: 'Actif' | 'Inactif';
   engagement?: number; // 5 ou 10 € par mois
+  engagements?: Record<string, number>; // changement de tarif à partir d'une année (ex. { '2027': 10 })
   annees?: number[]; // années où le membre figure dans le fichier
   anneesNC?: number[]; // années marquées « NC » (non concerné)
 }
@@ -52,6 +53,19 @@ export function engagementDe(m: MembreRegles, paiements: PaiementRegles[]): numb
   return dernier ? dernier.montant : 5;
 }
 
+/**
+ * Cotisation mensuelle d'une année donnée : le tarif de base, ou le dernier changement de tarif dont l'année est ≤ à celle-ci.
+ * Quand un changement existe, le tarif de base ne dépend plus des paiements postérieurs (pas d'effet rétroactif).
+ */
+export function engagementPour(m: MembreRegles, paiements: PaiementRegles[], annee: number): number {
+  const ch = m.engagements ?? {};
+  const annees = Object.keys(ch).map(Number).filter((y) => !Number.isNaN(y)).sort((x, y) => x - y);
+  const applicables = annees.filter((y) => y <= annee);
+  if (applicables.length) return ch[String(applicables[applicables.length - 1])];
+  if (annees.length) return engagementDe(m, paiements.filter((p) => p.annee < annees[0]));
+  return engagementDe(m, paiements);
+}
+
 export function situation(m: MembreRegles, paiements: PaiementRegles[], ref: Date): Situation {
   const a = ref.getFullYear();
   const moisCourant = ref.getMonth() + 1;
@@ -64,10 +78,13 @@ export function situation(m: MembreRegles, paiements: PaiementRegles[], ref: Dat
   let moisDus = 0;
   let moisDusAnnee = 0;
   let retardAvantMoisCourant = 0;
+  let montantDu = 0;
   for (const y of annees) {
+    const tarif = engagementPour(m, paiements, y);
     for (const mo of moisAttendus(y, ref)) {
       if (payes.has(y * 100 + mo)) continue;
       moisDus++;
+      montantDu += tarif;
       if (y === a) {
         moisDusAnnee++;
         if (mo < moisCourant) retardAvantMoisCourant++;
@@ -75,9 +92,9 @@ export function situation(m: MembreRegles, paiements: PaiementRegles[], ref: Dat
     }
   }
 
-  const engagement = engagementDe(m, paiements);
+  const engagement = engagementPour(m, paiements, a);
   const totalPaye = Math.round(paiements.reduce((s, p) => s + p.montant, 0) * 100) / 100;
-  const base = { engagement, moisDus, moisDusAnnee, montantDu: moisDus * engagement, totalPaye, nbPaiements: paiements.length };
+  const base = { engagement, moisDus, moisDusAnnee, montantDu, totalPaye, nbPaiements: paiements.length };
 
   if (nc.includes(a)) return { ...base, statut: 'NC', moisDus: 0, moisDusAnnee: 0, montantDu: 0 };
   // jamais payé, présent depuis au moins deux ans et jamais « NC » : le montant dû reste calculé

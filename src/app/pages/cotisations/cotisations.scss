@@ -52,3 +52,16 @@ tfoot td { position: sticky; bottom: 0; background: #f8fafc; font-weight: 600; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .info { margin: .2rem 0; font-size: .85rem; color: var(--muted); }
 .info .retard { color: #b45309; font-weight: 600; }
+
+.liste { width: 100%; border-collapse: collapse; font-size: .9rem; background: #fff; }
+.liste th { text-align: left; color: var(--muted); padding: .5rem .7rem; border-bottom: 2px solid #e2e8f0; }
+.liste td { padding: .45rem .7rem; border-bottom: 1px solid #f1f5f9; }
+.liste .d { text-align: right; } .liste th.d { text-align: right; }
+.actions-ligne { display: inline-flex; flex-wrap: wrap; gap: .35rem; justify-content: flex-end; }
+.b { border: 1px solid #cbd5e1; background: #fff; border-radius: 999px; padding: .25rem .7rem; font: inherit; font-size: .8rem; cursor: pointer; display: inline-flex; gap: .3rem; align-items: center; }
+.b:hover { background: #f0fdfa; }
+.b.sup { color: #be123c; border-color: #fecdd3; } .b.sup:hover { background: #fff1f2; }
+.b.ok { background: #0f766e; color: #fff; border-color: #0f766e; }
+.mini { width: 6rem; text-align: right; }
+
+.qui .ville, .item small { margin-left: .5rem; }

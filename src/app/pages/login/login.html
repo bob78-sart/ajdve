@@ -4,7 +4,7 @@
   <form class="carte apparait" (ngSubmit)="connecter()">
     <div class="logo">A</div>
     <h1>AJDVE</h1>
-    <p class="sous">Association des jeunes vivant en Europe</p>
+    <p class="sous">Association des jeunes de Dickoya vivant en Europe</p>
 
     <span class="champ">
       <i class="pi pi-envelope"></i>
@@ -29,5 +29,6 @@
 
     <p-button type="submit" label="Se connecter" icon="pi pi-sign-in" [loading]="enCours()" styleClass="w-full" />
     <button type="button" class="lien" (click)="oublie()">Mot de passe oublié ?</button>
+    <button type="button" class="lien" (click)="consulter()"><i class="pi pi-eye"></i> Consulter sans compte (lecture seule)</button>
   </form>
 </div>

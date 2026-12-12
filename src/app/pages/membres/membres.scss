@@ -23,3 +23,7 @@ small { color: var(--muted); }
 .champs { display: flex; flex-direction: column; gap: .4rem; }
 .champs label { font-size: .85rem; color: #334155; margin-top: .4rem; }
 .erreur { color: #b91c1c; font-size: .9rem; }
+
+.chg { display: flex; gap: .5rem; flex-wrap: wrap; }
+.chg > * { flex: 1; min-width: 9rem; }
+.aide-chg { color: var(--muted); font-size: .78rem; }

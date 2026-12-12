@@ -9,7 +9,7 @@
   <nav class="menu" [class.ouvert]="ouvert()" (click)="ouvert.set(false)">
     <div class="marque">
       <span class="pastille grande">A</span>
-      <div><strong>AJDVE</strong><small>Jeunes vivant en Europe</small></div>
+      <div><strong>AJDVE</strong><small>Association des jeunes de Dickoya vivant en Europe</small></div>
     </div>
 
     <a routerLink="/tableau" routerLinkActive="actif"><i class="pi pi-chart-line"></i> Tableau de bord</a>
@@ -19,12 +19,14 @@
     <a routerLink="/bilans" routerLinkActive="actif"><i class="pi pi-chart-bar"></i> Bilan annuel</a>
     <a routerLink="/projets" routerLinkActive="actif"><i class="pi pi-heart"></i> Projets</a>
     <a routerLink="/documents" routerLinkActive="actif"><i class="pi pi-folder"></i> Documents</a>
-    <a routerLink="/import" routerLinkActive="actif"><i class="pi pi-upload"></i> Import Excel</a>
+    @if (auth.isAdmin()) {
+      <a routerLink="/import" routerLinkActive="actif"><i class="pi pi-upload"></i> Import Excel</a>
+    }
 
     <span class="espace"></span>
     <div class="profil">
       <i class="pi pi-user"></i>
-      <span>{{ auth.user()?.email }}</span>
+      <span>{{ auth.isAdmin() ? auth.user()?.email : 'Consultation (lecture seule)' }}</span>
     </div>
     <button class="sortie" (click)="sortir()"><i class="pi pi-sign-out"></i> Déconnexion</button>
   </nav>

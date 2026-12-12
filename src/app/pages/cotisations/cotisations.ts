@@ -1,5 +1,6 @@
 import { CurrencyPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
+import { AuthService } from '../../core/auth.service';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -8,7 +9,7 @@ import { SelectModule } from 'primeng/select';
 import { DonneesService } from '../../core/donnees.service';
 import { arrondir, norm } from '../../core/outils';
 import { Cotisation, Membre } from '../../models/models';
-import { engagementDe, moisImpayes, situation } from '../../core/regles';
+import { engagementDe, engagementPour, moisImpayes, situation } from '../../core/regles';
 
 const MOIS_LONGS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 const MOIS_COURTS = ['Janv', 'Févr', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sept', 'Oct', 'Nov', 'Déc'];
@@ -24,6 +25,7 @@ interface Ligne { m: Membre; cases: Case[]; total: number; arrieres: number; }
 })
 export class Cotisations {
   d = inject(DonneesService);
+  auth = inject(AuthService);
   numeros = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
   optionsMois = MOIS_LONGS.map((label, i) => ({ label, value: i + 1 }));
 
@@ -32,6 +34,8 @@ export class Cotisations {
   moisSel = signal(new Date().getMonth() + 1);
   recherche = signal('');
   voirInactifs = signal(false);
+  reactiver = true; // un membre inactif qui règle redevient actif
+  remettreInactif = false; // à la suppression : repasser le membre en inactif
 
   // formulaire
   dialogOuvert = false;
@@ -46,7 +50,7 @@ export class Cotisations {
   enCours = signal(false);
   erreur = signal('');
 
-  // les années vont de 2020 à l'année prochaine (2027 existe déjà en 2026) ; « + Année » ajoute la suivante
+  // les années vont de 2020 à l'année prochaine ; une année plus lointaine apparaît toute seule dès qu'on y saisit une cotisation
   anneeMax = signal(new Date().getFullYear() + 1);
   annees = computed(() => {
     const max = Math.max(this.anneeMax(), ...this.d.cotisations().map((c) => c.annee));
@@ -55,11 +59,6 @@ export class Cotisations {
     return l;
   });
 
-  ajouterAnnee() {
-    const suivante = this.annees()[0] + 1;
-    this.anneeMax.set(suivante);
-    this.annee.set(suivante);
-  }
   anneeChoisie = computed(() => (this.annees().includes(this.annee()) ? this.annee() : this.annees()[0]));
 
   /** cotisations de l'année choisie, indexées par membre et par mois */
@@ -84,9 +83,10 @@ export class Cotisations {
     const q = norm(this.recherche());
     const idx = this.index();
     const ouverts = this.moisOuverts();
+    const ontPaye = new Set(this.d.cotisations().filter((c) => c.annee === this.anneeChoisie()).map((c) => c.membreId));
     return this.d
       .membres()
-      .filter((m) => (this.voirInactifs() || m.statut === 'Actif') && (!q || norm(`${m.prenom} ${m.ville} ${m.tel4}`).includes(q)))
+      .filter((m) => (this.voirInactifs() || m.statut === 'Actif' || ontPaye.has(m.id!)) && (!q || norm(`${m.prenom} ${m.ville} ${m.tel4}`).includes(q)))
       .sort((a, b) => a.prenom.localeCompare(b.prenom, 'fr'))
       .map((m) => {
         let total = 0;
@@ -133,10 +133,34 @@ export class Cotisations {
   /** tous les mois possibles, d'octobre 2020 à décembre de la dernière année affichée */
   periodes = computed(() => {
     const l: { label: string; value: number }[] = [];
-    for (let a = 2020; a <= this.annees()[0]; a++)
+    for (let a = 2020; a <= Math.max(this.annees()[0], new Date().getFullYear() + 3); a++)
       for (let m = a === 2020 ? 10 : 1; m <= 12; m++) l.push({ label: `${MOIS_LONGS[m - 1]} ${a}`, value: a * 100 + m });
     return l;
   });
+
+  /** « Au mois » : seulement les mois à partir de « Du mois » (liste mise en cache pour rester stable) */
+  private cacheFin: { debut: number; liste: { label: string; value: number }[] } = { debut: -1, liste: [] };
+  periodesFin(): { label: string; value: number }[] {
+    if (this.cacheFin.debut !== this.debut) this.cacheFin = { debut: this.debut, liste: this.periodes().filter((p) => p.value >= this.debut) };
+    return this.cacheFin.liste;
+  }
+
+  /** si « Du mois » dépasse « Au mois », la fin suit le début */
+  debutChange() {
+    if (this.fin < this.debut) this.fin = this.debut;
+    if (!this.existant) this.montantForm = this.tarif(Math.floor(this.debut / 100));
+  }
+
+  /** cotisation mensuelle du membre en cours de saisie pour une année donnée */
+  tarif(annee: number): number {
+    if (!this.membre) return 5;
+    return engagementPour(this.membre, this.d.cotisations().filter((c) => c.membreId === this.membre!.id), annee);
+  }
+
+  /** montant total des mois impayés, chaque mois au tarif de son année */
+  montantImpayes(): number {
+    return this.impayes().reduce((s, x) => s + this.tarif(x.annee), 0);
+  }
 
   libellePeriode(v: number): string {
     return v ? `${MOIS_LONGS[(v % 100) - 1].toLowerCase()} ${Math.floor(v / 100)}` : '';
@@ -226,14 +250,17 @@ export class Cotisations {
   optionsMembres = computed(() =>
     this.d
       .membres()
-      .filter((m) => m.statut === 'Actif')
       .slice()
-      .sort((a, b) => a.prenom.localeCompare(b.prenom, 'fr'))
-      .map((m) => ({ label: `${m.prenom} (${m.ville})`, value: m.id! })),
+      .sort((a, b) => (a.statut === b.statut ? 0 : a.statut === 'Actif' ? -1 : 1) || a.prenom.localeCompare(b.prenom, 'fr'))
+      .map((m) => ({ label: `${m.prenom} (${m.ville})` + (m.statut === 'Inactif' ? ' — inactif' : ''), value: m.id! })),
   );
 
   nouvelleSaisie() {
+    if (!this.auth.isAdmin()) return;
+    this.modeSuppression = false;
     this.choixMembre = true;
+    this.reactiver = true;
+    this.remettreInactif = false;
     this.membreId = null;
     this.membre = null;
     this.existant = undefined;
@@ -252,12 +279,17 @@ export class Cotisations {
     this.tick.update((n) => n + 1);
     this.debut = this.debutParDefaut();
     this.fin = this.debut;
+    this.montantForm = this.tarif(Math.floor(this.debut / 100));
   }
 
   court(n: number): string { return MOIS_COURTS[n - 1]; }
   moisLong(n: number): string { return MOIS_LONGS[n - 1].toLowerCase(); }
 
   ouvrir(m: Membre, mois: number) {
+    if (!this.auth.isAdmin()) return;
+    this.modeSuppression = false;
+    this.remettreInactif = false;
+    this.reactiver = true;
     this.choixMembre = false;
     this.membre = m;
     this.moisForm = mois;
@@ -279,7 +311,7 @@ export class Cotisations {
       const mesPaiements = this.d.cotisations().filter((c) => c.membreId === this.membre!.id);
       this.montantForm = engagementDe(this.membre, mesPaiements);
     }
-    this.engagement = engagementDe(this.membre, this.d.cotisations().filter((c) => c.membreId === this.membre!.id));
+    this.engagement = engagementPour(this.membre, this.d.cotisations().filter((c) => c.membreId === this.membre!.id), new Date().getFullYear());
   }
 
   async enregistrer() {
@@ -306,6 +338,7 @@ export class Cotisations {
         }
         if (!aCreer.length) { this.erreur.set('Tous les mois de cette période sont déjà payés.'); return; }
         await this.d.ajouterCotisations(aCreer);
+        if (this.membre.statut === 'Inactif' && this.reactiver) await this.d.modifierMembre({ ...this.membre, statut: 'Actif' });
       }
       this.dialogOuvert = false;
     } catch (e: any) {
@@ -324,11 +357,66 @@ export class Cotisations {
     this.enCours.set(true);
     try {
       await this.d.supprimerCotisations(ids);
+      if (this.membre && this.membre.statut === 'Actif' && this.remettreInactif) await this.d.modifierMembre({ ...this.membre, statut: 'Inactif' });
       this.dialogOuvert = false;
     } catch (e: any) {
       this.erreur.set('Suppression impossible : ' + (e?.message ?? e));
     } finally {
       this.enCours.set(false);
+    }
+  }
+
+  // --- Actions de la grille : une ligne = un membre ---
+  modeSuppression = false;
+
+  /** « Saisir » : ajoute des mois, à partir du mois qui suit le dernier payé */
+  saisirPour(m: Membre) {
+    if (!this.auth.isAdmin()) return;
+    this.modeSuppression = false;
+    this.remettreInactif = false;
+    this.reactiver = true;
+    this.choixMembre = false;
+    this.membre = m;
+    this.erreur.set('');
+    this.tick.update((n) => n + 1);
+    this.debut = this.debutParDefaut();
+    this.fin = this.debut;
+    this.moisForm = this.debut % 100;
+    this.rechargerForm();
+    this.existant = undefined; // on ajoute : le mois proposé n'est pas encore payé
+    this.montantForm = this.tarif(Math.floor(this.debut / 100));
+    this.dialogOuvert = true;
+  }
+
+  /** « Modifier » / « Supprimer » : part du dernier mois payé ; on ajuste ensuite la période (Du mois / Au mois) */
+  gererPour(m: Membre, suppression: boolean) {
+    if (!this.auth.isAdmin()) return;
+    const mes = this.d.cotisations().filter((c) => c.membreId === m.id);
+    if (!mes.length) { this.erreur.set(`${m.prenom} n'a aucun paiement enregistré.`); alert(`${m.prenom} n'a aucun paiement enregistré.`); return; }
+    const dernier = mes.reduce((x, c) => (c.annee * 100 + c.mois > x.annee * 100 + x.mois ? c : x));
+    this.modeSuppression = suppression;
+    this.remettreInactif = false;
+    this.reactiver = true;
+    this.choixMembre = false;
+    this.membre = m;
+    this.erreur.set('');
+    this.existant = dernier;
+    this.montantForm = dernier.montant;
+    this.engagement = engagementDe(m, mes);
+    this.debut = dernier.annee * 100 + dernier.mois;
+    this.fin = this.debut;
+    this.moisForm = dernier.mois;
+    this.tick.update((n) => n + 1);
+    this.dialogOuvert = true;
+  }
+
+  async supprimerPaiement(c: Cotisation) {
+    if (!this.auth.isAdmin()) return;
+    if (!confirm(`Supprimer le paiement de ${c.membreNom} : ${this.moisLong(c.mois)} ${c.annee}, ${c.montant} € ?`)) return;
+    try {
+      await this.d.supprimerCotisation(c.id!);
+    } catch (e: any) {
+      this.erreur.set('Suppression impossible : ' + (e?.message ?? e));
     }
   }
 }

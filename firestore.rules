@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Administrateurs : mêmes UID que environment.adminUids
+    function estAdmin() {
+      return request.auth != null && request.auth.uid in [
+        'COLLEZ_ICI_UID_ADMIN_1',
+        'COLLEZ_ICI_UID_ADMIN_2'
+      ];
+    }
+
+    // Lecture : tout utilisateur connecté (administrateur ou membre en consultation anonyme)
+    // Écriture : administrateurs uniquement
+    match /{document=**} {
+      allow read: if request.auth != null;
+      allow write: if estAdmin();
+    }
+  }
+}

@@ -1,0 +1,12 @@
+<div class="page">
+  <div class="carte">
+    <div class="logo">A</div>
+    <h1>AJDVE</h1>
+    @if (erreur()) {
+      <p class="msg">{{ erreur() }}</p>
+      <button (click)="entrer()">Réessayer</button>
+    } @else {
+      <p>Ouverture du tableau de bord en consultation…</p>
+    }
+  </div>
+</div>

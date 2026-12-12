@@ -3,10 +3,12 @@
     <h1>Projets</h1>
     <p class="sous">Soutiens et actions de l'association, avec la contribution de chacun.</p>
   </div>
-  <div class="ligne">
-    <input pInputText placeholder="Nom du nouveau projet" [(ngModel)]="nouveauNom" (keyup.enter)="creer()" />
-    <p-button label="Ajouter" icon="pi pi-plus" (onClick)="creer()" />
-  </div>
+  @if (auth.isAdmin()) {
+    <div class="ligne">
+      <input pInputText placeholder="Nom du nouveau projet" [(ngModel)]="nouveauNom" (keyup.enter)="creer()" />
+      <p-button label="Ajouter" icon="pi pi-plus" (onClick)="creer()" />
+    </div>
+  }
 </div>
 
 <div class="onglets">
@@ -45,11 +47,12 @@
               <tr [class.caisse]="c.caisse">
                 <td>{{ c.nom }}</td><td>{{ c.ville }}</td>
                 <td class="d">{{ c.montant | currency: 'EUR' : 'symbol' : '1.0-2' }}</td>
-                <td class="d"><button class="x" (click)="retirer(p, $index)" aria-label="Retirer"><i class="pi pi-times"></i></button></td>
+                <td class="d">@if (auth.isAdmin()) { <button class="x" (click)="retirer(p, $index)" aria-label="Retirer"><i class="pi pi-times"></i></button> }</td>
               </tr>
             } @empty { <tr><td colspan="4" class="vide">Aucune contribution</td></tr> }
           </tbody>
         </table>
+        @if (auth.isAdmin()) {
         <div class="ajout">
           <p-select [options]="options()" [(ngModel)]="choix" optionLabel="label" optionValue="value" placeholder="Contributeur" [filter]="true" appendTo="body" />
           <input pInputText type="number" class="court" placeholder="€" [(ngModel)]="montant" />
@@ -58,6 +61,7 @@
                     [label]="estEnCours(p) ? 'Marquer comme terminé' : 'Rouvrir (en cours)'" (onClick)="basculerStatut(p)" />
           <p-button icon="pi pi-trash" severity="danger" [text]="true" label="Supprimer le projet" (onClick)="supprimer(p)" />
         </div>
+        }
       }
     </article>
   } @empty {

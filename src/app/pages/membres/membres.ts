@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { AuthService } from '../../core/auth.service';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -19,9 +20,16 @@ const COULEURS = ['#0d9488', '#f59e0b', '#6366f1', '#e11d48', '#0ea5e9', '#84cc1
 })
 export class Membres {
   d = inject(DonneesService);
+  auth = inject(AuthService);
 
   statuts = ['Actif', 'Inactif'];
-  engagements = [5, 10];
+  engagements = [5, 10, 15, 20, 25, 30];
+  anneesChangement = (() => {
+    const a = new Date().getFullYear();
+    return [a, a + 1, a + 2, a + 3];
+  })();
+  chgAnnee: number | null = null; // changement de tarif à partir de cette année
+  chgMontant: number | null = null;
   recherche = signal('');
   filtreStatut = signal('');
 
@@ -63,6 +71,9 @@ export class Membres {
 
   ouvrir(m?: Membre) {
     this.form = m ? { ...m } : this.vide();
+    const ch = Object.entries(m?.engagements ?? {}).sort((x, y) => Number(x[0]) - Number(y[0]))[0];
+    this.chgAnnee = ch ? Number(ch[0]) : null;
+    this.chgMontant = ch ? ch[1] : null;
     this.erreur.set('');
     this.dialogOuvert = true;
   }
@@ -74,8 +85,11 @@ export class Membres {
       ville: this.form.ville.trim(),
       tel4: (this.form.tel4 ?? '').trim(),
     };
+    if (this.chgAnnee && this.chgMontant) f.engagements = { [String(this.chgAnnee)]: Number(this.chgMontant) };
+    else delete f.engagements;
     if (!f.prenom) return this.erreur.set('Le prénom est obligatoire.');
     if (f.tel4 && !/^\d{4}$/.test(f.tel4)) return this.erreur.set('Saisissez exactement 4 chiffres (ou laissez vide).');
+    if (f.engagements && !f.engagement) return this.erreur.set('Indiquez aussi la cotisation mensuelle actuelle (5 ou 10 €) avant de programmer un changement.');
     const doublon = this.d.membres().find((x) => x.id !== f.id && this.cle(x) === this.cle(f));
     if (doublon) return this.erreur.set('Ce membre existe déjà (même prénom, ville et 4 chiffres).');
 

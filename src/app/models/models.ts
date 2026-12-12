@@ -7,6 +7,7 @@ export interface Membre {
   tel4: string; // 4 derniers chiffres du téléphone (sert à distinguer les homonymes)
   statut: Statut;
   engagement?: number; // cotisation mensuelle prévue : 5 ou 10 €
+  engagements?: Record<string, number>; // changement de tarif à partir d'une année, ex. { '2027': 10 }
   annees?: number[]; // années où le membre figure dans le fichier de suivi
   anneesNC?: number[]; // années « NC » (non concerné : maladie, déménagement hors UE…)
 }

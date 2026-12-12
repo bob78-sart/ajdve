@@ -1,7 +1,7 @@
 /** Nom de l'application et lien ajoutés en bas de chaque message envoyé au groupe */
-export const APP_NOM = 'AJDVE – Association des jeunes vivant en Europe';
+export const APP_NOM = 'AJDVE – Association des jeunes de Dickoya vivant en Europe';
 export const APP_COURT = 'AJDVE';
-export const ASSO_NOM = 'Association des jeunes vivant en Europe';
+export const ASSO_NOM = 'Association des jeunes de Dickoya vivant en Europe';
 // À adapter si le site Firebase Hosting a un autre nom (voir `firebase hosting:sites:list`)
 export const APP_URL = 'https://ajdve-40442.web.app';
 
@@ -33,7 +33,7 @@ export interface RapportDonnees {
 const euro = (n: number) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(n);
 
 /** Devise ajoutée à la fin des messages (modifiable) */
-export const DEVISE = "L'avenir c'est nous.";
+export const DEVISE = 'Ensemble, nous faisons la différence.';
 
 const moisAnnee = (d: Date) => new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(d);
 const jourLong = (d: Date) => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);

@@ -3,7 +3,7 @@
     <h1>Membres</h1>
     <p class="sous">{{ d.membres().length }} personnes enregistrées</p>
   </div>
-  <p-button label="Ajouter" icon="pi pi-plus" (onClick)="ouvrir()" />
+  @if (auth.isAdmin()) { <p-button label="Ajouter" icon="pi pi-plus" (onClick)="ouvrir()" /> }
 </div>
 
 <div class="puces">
@@ -36,8 +36,10 @@
         <td>{{ m.ville }}</td>
         <td><span class="etat" [class.actif]="m.statut === 'Actif'">{{ m.statut }}</span></td>
         <td class="actions">
-          <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" (onClick)="ouvrir(m)" />
-          <p-button icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger" (onClick)="supprimer(m)" />
+          @if (auth.isAdmin()) {
+            <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" (onClick)="ouvrir(m)" />
+            <p-button icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger" (onClick)="supprimer(m)" />
+          }
         </td>
       </tr>
     </ng-template>
@@ -61,6 +63,13 @@
 
     <label for="eng">Cotisation mensuelle prévue</label>
     <p-select inputId="eng" [options]="engagements" [(ngModel)]="form.engagement" placeholder="5 € (par défaut)" [showClear]="true" appendTo="body" />
+
+    <label>Changement de cotisation (facultatif)</label>
+    <div class="chg">
+      <p-select [options]="anneesChangement" [(ngModel)]="chgAnnee" placeholder="À partir de l'année" [showClear]="true" appendTo="body" />
+      <p-select [options]="engagements" [(ngModel)]="chgMontant" placeholder="Nouveau montant" appendTo="body" />
+    </div>
+    <small class="aide-chg">Ex. : 5 € jusqu'en 2026, puis 10 € à partir de 2027. Les mois impayés avant cette année restent comptés à l'ancien montant.</small>
 
     <label>Statut</label>
     <p-select [options]="statuts" [(ngModel)]="form.statut" appendTo="body" />

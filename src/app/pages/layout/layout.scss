@@ -18,7 +18,7 @@
 .espace { flex: 1; }
 .profil { display: flex; align-items: center; gap: .6rem; padding: .6rem .85rem; font-size: .8rem; color: #99f6e4; overflow: hidden; }
 .profil span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.contenu { flex: 1; min-width: 0; padding: 1.5rem; max-width: 80rem; }
+.contenu { flex: 1; min-width: 0; padding: 1.5rem; max-width: none; }
 .erreur { background: #fee2e2; color: #991b1b; padding: .6rem .8rem; border-radius: 10px; }
 .voile { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 25; }
 @media (max-width: 800px) {

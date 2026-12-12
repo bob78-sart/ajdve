@@ -19,36 +19,23 @@ function mesureur() {
   return g;
 }
 
-/** Retour à la ligne d'une liste de noms séparés par « · » */
-function paragraphe(items: string[], largeur: number): string[] {
-  const m = mesureur();
-  const lignes: string[] = [];
-  let cur = '';
-  for (const it of items) {
-    const essai = cur ? `${cur}  ·  ${it}` : it;
-    if (m.measureText(essai).width > largeur && cur) { lignes.push(cur); cur = it; } else cur = essai;
-  }
-  if (cur) lignes.push(cur);
-  return lignes;
-}
-
-function creerToile(hauteur: number) {
+function creerToile(hauteur: number, largeur = L) {
   const cv = document.createElement('canvas');
-  cv.width = L * 2;
+  cv.width = largeur * 2;
   cv.height = hauteur * 2;
   const g = cv.getContext('2d')!;
   g.scale(2, 2);
   g.fillStyle = '#f4f7f7';
-  g.fillRect(0, 0, L, hauteur);
+  g.fillRect(0, 0, largeur, hauteur);
   return { cv, g };
 }
 
-function entete(g: CanvasRenderingContext2D, r: RapportDonnees, sousTitre: string) {
-  const degrade = g.createLinearGradient(0, 0, L, 160);
+function entete(g: CanvasRenderingContext2D, r: RapportDonnees, sousTitre: string, W = L, hEnt = 170) {
+  const degrade = g.createLinearGradient(0, 0, W, 160);
   degrade.addColorStop(0, '#0b3b38');
   degrade.addColorStop(1, '#14b8a6');
   g.fillStyle = degrade;
-  g.fillRect(0, 0, L, 170);
+  g.fillRect(0, 0, W, hEnt);
   const logo = g.createLinearGradient(MARGE, 28, MARGE + 64, 92);
   logo.addColorStop(0, '#f59e0b');
   logo.addColorStop(1, '#fbbf24');
@@ -71,19 +58,19 @@ function entete(g: CanvasRenderingContext2D, r: RapportDonnees, sousTitre: strin
     g.fillStyle = '#fff';
     g.font = `bold 34px ${POLICE}`;
     g.textAlign = 'right';
-    g.fillText(euro(r.solde), L - MARGE, 66);
+    g.fillText(euro(r.solde), W - MARGE, 66);
     g.font = `13px ${POLICE}`;
     g.fillStyle = '#99f6e4';
-    g.fillText('SOLDE DU COMPTE', L - MARGE, 88);
+    g.fillText('SOLDE DU COMPTE', W - MARGE, 88);
     g.textAlign = 'left';
   }
 }
 
-function cartes(g: CanvasRenderingContext2D, items: [string, string, string][]) {
+function cartes(g: CanvasRenderingContext2D, items: [string, string, string][], W = L, marge = MARGE) {
   const n = items.length;
-  const lc = (L - 2 * MARGE - (n - 1) * 16) / n;
+  const lc = (W - 2 * marge - (n - 1) * 16) / n;
   items.forEach(([t, v, c], i) => {
-    const x = MARGE + i * (lc + 16);
+    const x = marge + i * (lc + 16);
     g.fillStyle = '#fff';
     g.beginPath();
     g.roundRect(x, 140, lc, 90, 14);
@@ -127,6 +114,60 @@ function curseur(g: CanvasRenderingContext2D, debut: number) {
       g.fillText(droite, L - MARGE, y);
       g.textAlign = 'left';
     },
+    /** noms en tableau, 3 colonnes */
+    grille(noms: string[], couleur: string) {
+      const cols = 3;
+      const w = (L - 2 * MARGE) / cols;
+      y += 12;
+      noms.forEach((n, i) => {
+        const x = MARGE + (i % cols) * w;
+        const yy = y + Math.floor(i / cols) * 50;
+        const [nom, detail] = n.split('|');
+        g.fillStyle = '#ffffff';
+        g.strokeStyle = '#e2e8f0';
+        g.beginPath(); g.roundRect(x, yy, w - 8, 44, 8); g.fill(); g.stroke();
+        g.fillStyle = couleur;
+        g.fillRect(x, yy + 7, 4, 30);
+        g.fillStyle = '#0f172a';
+        g.font = `bold 15px ${POLICE}`;
+        g.fillText(nom, x + 14, yy + 19, w - 30);
+        if (detail) {
+          g.fillStyle = '#64748b';
+          g.font = `12.5px ${POLICE}`;
+          g.fillText(detail, x + 14, yy + 36, w - 30);
+        }
+      });
+      y += Math.ceil(noms.length / cols) * 50 - 6;
+    },
+    /** tableau Membre | Mois en retard | Montant dû */
+    tableauRetard(lignes: { nom: string; mois: number; montant: number }[], montants: boolean, couleur: string) {
+      y += 12;
+      g.fillStyle = couleur;
+      g.beginPath(); g.roundRect(MARGE, y, L - 2 * MARGE, 32, 8); g.fill();
+      g.fillStyle = '#fff';
+      g.font = `bold 15px ${POLICE}`;
+      g.fillText('Membre', MARGE + 14, y + 21);
+      g.textAlign = 'right';
+      g.fillText('Mois en retard', montants ? L - MARGE - 150 : L - MARGE - 14, y + 21);
+      if (montants) g.fillText('Montant dû', L - MARGE - 14, y + 21);
+      g.textAlign = 'left';
+      y += 32;
+      lignes.forEach((x, i) => {
+        if (i % 2 === 0) { g.fillStyle = '#fffbeb'; g.fillRect(MARGE, y, L - 2 * MARGE, 42); }
+        const [nom, detail] = x.nom.split('|');
+        g.fillStyle = '#0f172a';
+        g.font = `bold 15px ${POLICE}`;
+        g.fillText(nom, MARGE + 14, y + 18);
+        if (detail) { g.fillStyle = '#64748b'; g.font = `12.5px ${POLICE}`; g.fillText(detail, MARGE + 14, y + 35); }
+        g.textAlign = 'right';
+        g.fillStyle = '#64748b';
+        g.font = `15px ${POLICE}`;
+        g.fillText(String(x.mois), montants ? L - MARGE - 150 : L - MARGE - 14, y + 26);
+        if (montants) { g.fillStyle = '#b45309'; g.font = `bold 15px ${POLICE}`; g.fillText(euro(x.montant), L - MARGE - 14, y + 26); }
+        g.textAlign = 'left';
+        y += 42;
+      });
+    },
     saut(n = 36) { y += n; },
   };
 }
@@ -145,41 +186,109 @@ async function terminer(cv: HTMLCanvasElement): Promise<Rendu> {
   return { png, jpeg, largeur: cv.width, hauteur: cv.height };
 }
 
-/** Image « Cotisations : à jour / en retard / jamais cotisé » */
+/**
+ * Image « Cotisations » : les trois tableaux (À jour, En retard, Jamais cotisé) côte à côte, sur une seule page
+ * lisible d'un coup d'œil, sans défilement.
+ */
 export async function rendreCotisations(r: RapportDonnees): Promise<Rendu> {
-  const utile = L - 2 * MARGE;
-  const lAJour = paragraphe(r.aJour, utile);
-  const lJamais = paragraphe(r.jamais, utile);
+  const W = 1560;
+  const M = 30;
+  const GAP = 24;
+  const HL = 30; // hauteur d'une ligne
+  const wA = 410;
+  const wJ = 380;
+  const wR = W - 2 * M - 2 * GAP - wA - wJ;
   const enCours = r.projets.filter((p) => p.enCours);
-  const hauteur =
-    250 + 60 + Math.max(1, lAJour.length) * 26 + 60 + Math.max(1, r.retard.length) * 28 +
-    (r.jamais.length ? 60 + lJamais.length * 26 : 0) +
-    (enCours.length ? 70 + (enCours.length + 1) * 26 : 0) + 70;
-  const { cv, g } = creerToile(hauteur);
-  entete(g, r, 'Point des cotisations');
+  const colonne = (n: number) => 78 + Math.max(1, n) * HL; // titre + bandeau + lignes
+  const hCol = Math.max(colonne(r.aJour.length), colonne(r.retard.length), colonne(r.jamais.length));
+  const hauteur = 254 + hCol + (enCours.length ? 56 : 0) + 56;
+  const { cv, g } = creerToile(hauteur, W);
+  entete(g, r, 'Point des cotisations', W, 170);
+  const totalDu = r.retard.reduce((t, x) => t + x.montant, 0);
   cartes(g, [
     ['À jour', String(r.aJour.length), '#16a34a'],
     ['En retard', String(r.retard.length), '#f59e0b'],
     ['Jamais cotisé', String(r.jamais.length), '#e11d48'],
-  ]);
-  const c = curseur(g, 270);
-  c.titre(`À jour (${r.aJour.length})`, '#166534');
-  if (lAJour.length) lAJour.forEach((l) => c.texte(l)); else c.texte('Personne pour le moment', '#64748b');
-  c.saut();
-  c.titre(`En retard (${r.retard.length})`, '#b45309');
-  if (r.retard.length) for (const x of r.retard) c.ligne(x.nom, `${x.mois} mois`, r.montants ? euro(x.montant) : '');
-  else c.texte('Personne, bravo !', '#64748b');
-  c.saut();
-  if (r.jamais.length) {
-    c.titre(`N'ayant jamais cotisé (${r.jamais.length})`, '#be123c');
-    lJamais.forEach((l) => c.texte(l));
-    c.saut();
-  }
+    ...(r.montants ? ([['Total dû (retards)', euro(totalDu), '#dc2626']] as [string, string, string][]) : []),
+  ], W, M);
+
+  /** nom en gras suivi du détail (ville · …1234) en petit, sur une seule ligne */
+  const nomEtDetail = (txt: string, x: number, y: number, maxW: number) => {
+    const [nom, detail] = txt.split('|');
+    g.fillStyle = '#0f172a';
+    g.font = `bold 14px ${POLICE}`;
+    g.fillText(nom, x, y, maxW);
+    if (detail) {
+      const w = Math.min(g.measureText(nom).width, maxW);
+      g.fillStyle = '#64748b';
+      g.font = `12.5px ${POLICE}`;
+      g.fillText(detail, x + w + 8, y, Math.max(20, maxW - w - 8));
+    }
+  };
+
+  const bloc = (x: number, larg: number, titre: string, couleur: string, fond: string, vide: string, n: number, ligne: (i: number, y: number) => void, entetes?: (y: number) => void) => {
+    const y0 = 254;
+    g.fillStyle = couleur;
+    g.font = `bold 19px ${POLICE}`;
+    g.fillText(`${titre} (${n})`, x, y0 + 20);
+    const yb = y0 + 30;
+    g.fillStyle = couleur;
+    g.beginPath(); g.roundRect(x, yb, larg, 28, 7); g.fill();
+    g.fillStyle = '#fff';
+    g.font = `bold 13px ${POLICE}`;
+    g.fillText('Membre', x + 12, yb + 18);
+    if (entetes) entetes(yb + 18);
+    const yl = yb + 28;
+    if (!n) {
+      g.fillStyle = '#64748b';
+      g.font = `14px ${POLICE}`;
+      g.fillText(vide, x + 12, yl + 20);
+      return;
+    }
+    for (let i = 0; i < n; i++) {
+      const yy = yl + i * HL;
+      g.fillStyle = i % 2 === 0 ? '#ffffff' : fond;
+      g.fillRect(x, yy, larg, HL);
+      ligne(i, yy + 20);
+    }
+    g.strokeStyle = '#e2e8f0';
+    g.strokeRect(x, yl, larg, n * HL);
+  };
+
+  bloc(M, wA, 'À jour', '#16a34a', '#f0fdf4', 'Personne pour le moment', r.aJour.length, (i, y) => nomEtDetail(r.aJour[i], M + 12, y, wA - 24));
+
+  const xR = M + wA + GAP;
+  bloc(xR, wR, 'En retard', '#b45309', '#fffbeb', 'Personne, bravo !', r.retard.length, (i, y) => {
+    const x = r.retard[i];
+    nomEtDetail(x.nom, xR + 12, y, wR - (r.montants ? 230 : 140));
+    g.textAlign = 'right';
+    g.fillStyle = '#475569';
+    g.font = `14px ${POLICE}`;
+    g.fillText(`${x.mois} mois`, xR + wR - (r.montants ? 112 : 12), y);
+    if (r.montants) {
+      g.fillStyle = '#b45309';
+      g.font = `bold 14px ${POLICE}`;
+      g.fillText(euro(x.montant), xR + wR - 12, y);
+    }
+    g.textAlign = 'left';
+  }, (y) => {
+    g.textAlign = 'right';
+    g.fillText('Retard', xR + wR - (r.montants ? 112 : 12), y);
+    if (r.montants) g.fillText('Montant dû', xR + wR - 12, y);
+    g.textAlign = 'left';
+  });
+
+  const xJ = xR + wR + GAP;
+  bloc(xJ, wJ, "N'ayant jamais cotisé", '#e11d48', '#fff1f2', 'Personne', r.jamais.length, (i, y) => nomEtDetail(r.jamais[i], xJ + 12, y, wJ - 24));
+
   if (enCours.length) {
-    c.titre('Projet en cours', '#0f766e');
-    for (const p of enCours) c.texte(`En cours : ${p.nom}` + (r.montants ? ` (${euro(p.total)} réunis)` : ''), '#0f766e');
+    g.fillStyle = '#0f766e';
+    g.font = `bold 15px ${POLICE}`;
+    g.fillText('Projet en cours : ' + enCours.map((p) => p.nom + (r.montants ? ` (${euro(p.total)} réunis)` : '')).join('  ·  '), M, hauteur - 62);
   }
-  pied(g, hauteur);
+  g.fillStyle = '#94a3b8';
+  g.font = `13px ${POLICE}`;
+  g.fillText(`${APP_COURT} · ${ASSO_NOM}`, M, hauteur - 24);
   return terminer(cv);
 }
 
@@ -403,7 +512,7 @@ export async function rendreProjetsPrevus(r: RapportDonnees): Promise<Rendu> {
       g.fillText(`Association ${APP_COURT}`, L / 2, y + 36);
       g.fillStyle = '#99f6e4';
       g.font = `15px ${POLICE}`;
-      g.fillText('Ensemble pour un avenir durable et prospère', L / 2, y + 62);
+      g.fillText('Ensemble, nous faisons la différence', L / 2, y + 62);
       g.textAlign = 'left';
     }
     y += 84;

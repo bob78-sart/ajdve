@@ -8,7 +8,7 @@ h1 { margin: 0; color: var(--brand); }
 .carte strong { font-size: 1.4rem; }
 .recherche { width: 100%; max-width: 26rem; margin-bottom: .8rem; }
 .erreur { background: #fee2e2; color: #991b1b; padding: .6rem .8rem; border-radius: 10px; }
-.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); gap: .9rem; align-items: start; }
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(21rem, 100%), 1fr)); gap: .9rem; align-items: start; }
 .projet { background: var(--card); border-radius: var(--radius); box-shadow: var(--ombre); overflow: hidden; transition: box-shadow .18s, transform .18s; }
 .projet:hover { box-shadow: var(--ombre-fort); transform: translateY(-3px); }
 .projet.ouvert { grid-column: 1 / -1; }

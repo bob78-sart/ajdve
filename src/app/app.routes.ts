@@ -1,8 +1,9 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/auth.guard';
+import { adminGuard, authGuard } from './core/auth.guard';
 
 export const routes: Routes = [
   { path: 'login', loadComponent: () => import('./pages/login/login').then((m) => m.Login) },
+  { path: 'consultation', loadComponent: () => import('./pages/consultation/consultation').then((m) => m.Consultation) },
   {
     path: '',
     canActivate: [authGuard],
@@ -15,7 +16,7 @@ export const routes: Routes = [
       { path: 'projets', loadComponent: () => import('./pages/projets/projets').then((m) => m.Projets) },
       { path: 'accueil', loadComponent: () => import('./pages/accueil/accueil').then((m) => m.Accueil) },
       { path: 'cotisations', loadComponent: () => import('./pages/cotisations/cotisations').then((m) => m.Cotisations) },
-      { path: 'import', loadComponent: () => import('./pages/import/import').then((m) => m.ImportExcel) },
+      { path: 'import', canActivate: [adminGuard], loadComponent: () => import('./pages/import/import').then((m) => m.ImportExcel) },
       { path: 'membres', loadComponent: () => import('./pages/membres/membres').then((m) => m.Membres) },
     ],
   },

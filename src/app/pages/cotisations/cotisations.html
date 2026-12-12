@@ -4,9 +4,8 @@
     <p class="sous">Qui a cotisé, qui est en retard</p>
   </div>
   <div class="actions">
-    <p-button label="Saisir une cotisation" icon="pi pi-plus" (onClick)="nouvelleSaisie()" />
+    @if (auth.isAdmin()) { <p-button label="Saisir une cotisation" icon="pi pi-plus" (onClick)="nouvelleSaisie()" /> }
     <p-select [options]="annees()" [ngModel]="anneeChoisie()" (ngModelChange)="annee.set($event)" />
-    <p-button label="Année {{ annees()[0] + 1 }}" icon="pi pi-calendar-plus" severity="secondary" [outlined]="true" (onClick)="ajouterAnnee()" />
   </div>
 </div>
 
@@ -35,7 +34,7 @@
         <tr>
           <th class="coll">Membre</th>
           @for (n of numeros; track n) { <th [class.ferme]="!moisOuverts().has(n)">{{ court(n) }}</th> }
-          <th>Total</th><th>Arriérés</th>
+          <th>Total</th><th>Arriérés</th>@if (auth.isAdmin()) { <th>Actions</th> }
         </tr>
       </thead>
       <tbody>
@@ -57,21 +56,28 @@
               @else if (l.arrieres === 0) { <span class="ras">RAS</span> }
               @else { <span class="retard">{{ l.arrieres }} mois</span> }
             </td>
+            @if (auth.isAdmin()) {
+              <td class="actions-ligne">
+                <button class="b" (click)="saisirPour(l.m)" title="Ajouter des mois payés"><i class="pi pi-plus"></i> Saisir</button>
+                <button class="b" (click)="gererPour(l.m, false)" title="Modifier le montant de mois déjà payés"><i class="pi pi-pencil"></i> Modifier</button>
+                <button class="b sup" (click)="gererPour(l.m, true)" title="Supprimer des mois payés"><i class="pi pi-trash"></i> Supprimer</button>
+              </td>
+            }
           </tr>
         } @empty {
-          <tr><td [attr.colspan]="15" class="vide">Aucun membre à afficher.</td></tr>
+          <tr><td [attr.colspan]="auth.isAdmin() ? 16 : 15" class="vide">Aucun membre à afficher.</td></tr>
         }
       </tbody>
       <tfoot>
         <tr>
           <td class="coll">Total</td>
           @for (t of totauxMois(); track $index) { <td>{{ t ? t : '' }}</td> }
-          <td class="total">{{ totalAnnee() | currency: 'EUR' : 'symbol' : '1.0-2' }}</td><td></td>
+          <td class="total">{{ totalAnnee() | currency: 'EUR' : 'symbol' : '1.0-2' }}</td><td></td>@if (auth.isAdmin()) { <td></td> }
         </tr>
       </tfoot>
     </table>
   </div>
-  <p class="aide">Touchez une case pour ajouter, modifier ou supprimer un paiement. « · » = mois dû, non payé.</p>
+  <p class="aide">Touchez une case, ou utilisez les boutons « Saisir », « Modifier » et « Supprimer » de chaque ligne. « · » = mois dû, non payé.</p>
 } @else {
   <div class="mois-chips">
     @for (n of numeros; track n) {
@@ -86,6 +92,12 @@
         <div class="item" (click)="ouvrir(p.m, moisSel())">
           <span>{{ p.m.prenom }} <small>{{ p.m.ville }}</small></span>
           <b>{{ p.c.montant | currency: 'EUR' : 'symbol' : '1.0-2' }}</b>
+          @if (auth.isAdmin()) {
+            <span class="actions-ligne">
+              <button class="b" (click)="ouvrir(p.m, moisSel()); $event.stopPropagation()"><i class="pi pi-pencil"></i> Modifier</button>
+              <button class="b sup" (click)="supprimerPaiement(p.c); $event.stopPropagation()"><i class="pi pi-trash"></i> Supprimer</button>
+            </span>
+          }
         </div>
       } @empty { <p class="vide">Personne pour ce mois.</p> }
     </section>
@@ -95,14 +107,14 @@
       @for (m of aSaisir(); track m.id) {
         <div class="item retard-item">
           <span>{{ m.prenom }} <small>{{ m.ville }}</small></span>
-          <p-button label="Enregistrer" size="small" [outlined]="true" (onClick)="ouvrir(m, moisSel())" />
+          @if (auth.isAdmin()) { <p-button label="Enregistrer" size="small" [outlined]="true" (onClick)="ouvrir(m, moisSel())" /> }
         </div>
       } @empty { <p class="vide">Tout le monde est à jour. 🎉</p> }
     </section>
   </div>
 }
 
-<p-dialog [(visible)]="dialogOuvert" header="Cotisation" [modal]="true" [draggable]="false"
+<p-dialog [(visible)]="dialogOuvert" [header]="modeSuppression ? 'Supprimer des paiements' : 'Cotisation'" [modal]="true" [draggable]="false"
           [style]="{ width: '24rem' }" [breakpoints]="{ '480px': '95vw' }">
   @if (membre || choixMembre) {
     <div class="champs">
@@ -111,7 +123,7 @@
         <p-select [options]="optionsMembres()" optionLabel="label" optionValue="value" [(ngModel)]="membreId" [filter]="true"
                   placeholder="Choisir un membre" appendTo="body" (onChange)="choisirMembre($event.value)" />
       } @else if (membre) {
-        <p class="qui"><b>{{ membre.prenom }}</b> <small>{{ membre.ville }}</small></p>
+        <p class="qui"><b>{{ membre.prenom }}</b><small class="ville">{{ membre.ville }}</small></p>
       }
       @if (membre) {
         <p class="info">
@@ -120,15 +132,21 @@
           @else { · aucun paiement enregistré }
           @if (resume().statut === 'NC') { · <span class="ras">non concerné (NC) cette année</span> }
           @else if (impayes().length) {
-            · <span class="retard">{{ impayes().length }} mois dus = {{ impayes().length * engagement | currency: 'EUR' : 'symbol' : '1.0-2' }}</span>
+            · <span class="retard">{{ impayes().length }} mois dus = {{ montantImpayes() | currency: 'EUR' : 'symbol' : '1.0-2' }}</span>
             (le plus ancien : {{ libellePeriode(impayes()[0].annee * 100 + impayes()[0].mois) }})
           } @else { · <span class="ras">à jour</span> }
         </p>
+        @if (membre.statut === 'Actif' && existant) {
+          <label class="case"><input type="checkbox" [(ngModel)]="remettreInactif" /> En supprimant, repasser ce membre en inactif</label>
+        }
+        @if (membre.statut === 'Inactif' && !existant) {
+          <label class="case"><input type="checkbox" [(ngModel)]="reactiver" /> Ce membre est inactif : le remettre en actif</label>
+        }
       }
       <label>Du mois</label>
-      <p-select [options]="periodes()" optionLabel="label" optionValue="value" [(ngModel)]="debut" [filter]="true" appendTo="body" />
+      <p-select [options]="periodes()" optionLabel="label" optionValue="value" [(ngModel)]="debut" [filter]="true" appendTo="body" (onChange)="debutChange()" />
       <label>Au mois</label>
-      <p-select [options]="periodes()" optionLabel="label" optionValue="value" [(ngModel)]="fin" [filter]="true" appendTo="body" />
+      <p-select [options]="periodesFin()" optionLabel="label" optionValue="value" [(ngModel)]="fin" [filter]="true" appendTo="body" />
       @if (!existant) {
         <div class="rapides">
           @if (impayes().length) { <button type="button" class="chip" (click)="depuisLePlusAncien()">Depuis le plus ancien impayé</button> }
@@ -153,6 +171,6 @@
   <ng-template #footer>
     @if (existant) { <p-button label="Supprimer" icon="pi pi-trash" severity="danger" [text]="true" (onClick)="supprimerPlage()" /> }
     <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="dialogOuvert = false" />
-    <p-button [label]="existant ? 'Modifier' : 'Enregistrer'" [icon]="existant ? 'pi pi-pencil' : 'pi pi-check'" [loading]="enCours()" (onClick)="enregistrer()" />
+    @if (!modeSuppression) { <p-button [label]="existant ? 'Modifier' : 'Enregistrer'" [icon]="existant ? 'pi pi-pencil' : 'pi pi-check'" [loading]="enCours()" (onClick)="enregistrer()" /> }
   </ng-template>
 </p-dialog>

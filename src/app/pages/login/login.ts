@@ -41,6 +41,19 @@ export class Login {
     }
   }
 
+  async consulter() {
+    this.message.set('');
+    this.enCours.set(true);
+    try {
+      await this.auth.loginInvite();
+      await this.router.navigateByUrl('/');
+    } catch (e: any) {
+      this.message.set('Consultation impossible : ' + (e?.message ?? e));
+    } finally {
+      this.enCours.set(false);
+    }
+  }
+
   async oublie() {
     if (!this.email.trim()) {
       this.message.set("Saisissez d'abord votre adresse e-mail.");

@@ -23,8 +23,8 @@ h1 { margin: 0; color: var(--brand); }
 .compte small { color: var(--muted); }
 .vert { --c: #16a34a; } .orange { --c: #f59e0b; } .rouge { --c: #e11d48; } .gris { --c: #94a3b8; }
 
-.colonnes { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: .9rem; align-items: start; }
-.panneau { background: var(--card); border-radius: var(--radius); padding: 1rem 1.1rem; box-shadow: var(--ombre); }
+.colonnes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr); gap: .9rem; align-items: start; }
+.panneau { min-width: 0; background: var(--card); border-radius: var(--radius); padding: 1rem 1.1rem; box-shadow: var(--ombre); }
 .panneau h3 { margin: 0 0 .6rem; font-size: 1rem; color: #134e4a; }
 .defil { overflow-x: auto; max-height: 36rem; overflow-y: auto; }
 .t { width: 100%; border-collapse: collapse; font-size: .85rem; }
@@ -38,8 +38,8 @@ h1 { margin: 0; color: var(--brand); }
 .vide { color: var(--muted); text-align: center; padding: 1rem; }
 .aide { color: var(--muted); font-size: .8rem; margin-top: 1rem; }
 
-@media (max-width: 1000px) { .colonnes { grid-template-columns: 1fr; } }
-@media (max-width: 700px) { .hero { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .colonnes { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) { .hero { grid-template-columns: minmax(0, 1fr); padding: 1rem; } .hero::after { display: none; } }
 
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .reglages { margin-top: 1rem; }
@@ -69,8 +69,8 @@ textarea { width: 100%; font: inherit; font-size: .85rem; padding: .6rem; border
 .kpi i { color: var(--c); font-size: 1.3rem; }
 .kpi span { color: var(--muted); font-size: .8rem; }
 .kpi strong { font-size: 1.25rem; }
-.duo { display: grid; grid-template-columns: 1.6fr 1fr; gap: .9rem; align-items: start; margin-bottom: 1.1rem; }
-@media (max-width: 1000px) { .duo { grid-template-columns: 1fr; } }
+.duo { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: .9rem; align-items: start; margin-bottom: 1.1rem; }
+@media (max-width: 1000px) { .duo { grid-template-columns: minmax(0, 1fr); } }
 .gros-frais { font-size: 1.8rem; font-weight: 700; margin: .1rem 0; color: #334155; }
 .gros-frais small { font-size: .8rem; font-weight: 400; color: var(--muted); }
 .par-annee { display: flex; flex-wrap: wrap; gap: .4rem .9rem; font-size: .85rem; color: var(--muted); margin-bottom: .7rem; }
@@ -80,3 +80,7 @@ textarea { width: 100%; font: inherit; font-size: .85rem; padding: .6rem; border
 .x { border: 0; background: none; color: #e11d48; cursor: pointer; }
 .mini { width: 5rem; text-align: right; }
 .ok-btn { border: 0; background: #14b8a6; color: #fff; border-radius: 8px; padding: .3rem .5rem; cursor: pointer; }
+
+.lien-membres { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .8rem 0; padding: .6rem .9rem; border-radius: 12px; background: #f0fdfa; border: 1px solid #99f6e4; color: #134e4a; font-size: .85rem; }
+.lien-membres code { background: #fff; padding: .2rem .5rem; border-radius: 6px; word-break: break-all; }
+.lien-membres button { border: 0; background: var(--brand); color: #fff; padding: .3rem .9rem; border-radius: 999px; cursor: pointer; font: inherit; }

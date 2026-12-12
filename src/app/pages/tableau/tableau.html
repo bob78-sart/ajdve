@@ -4,8 +4,10 @@
     <p class="sous">Suivi des cotisations des membres AJDVE</p>
   </div>
   <div class="actions">
-    <p-button label="Envoyer au groupe" icon="pi pi-send" (onClick)="ouvrirPartage()" />
-    <p-button label="Solde banque" icon="pi pi-building-columns" severity="secondary" [outlined]="true" (onClick)="ouvrirReglages()" />
+    @if (auth.isAdmin()) {
+      <p-button label="Envoyer au groupe" icon="pi pi-send" (onClick)="ouvrirPartage()" />
+      <p-button label="Solde banque" icon="pi pi-building-columns" severity="secondary" [outlined]="true" (onClick)="ouvrirReglages()" />
+    }
     <p-button label="Exporter en Excel" icon="pi pi-file-excel" severity="secondary" [loading]="enExport()" (onClick)="exporter()" />
   </div>
 </div>
@@ -34,7 +36,7 @@
   </div>
 </section>
 
-@if (!envoiFait()) {
+@if (auth.isAdmin() && !envoiFait()) {
   <div class="rappel">
     <span><i class="pi pi-bell"></i> Le point du mois n'a pas encore été envoyé au groupe.</span>
     <button (click)="ouvrirPartage()">Préparer</button>
@@ -77,6 +79,7 @@
         @if (auth.isAdmin()) { <button (click)="retirerDoublons()">Supprimer les doublons</button> }
       </div>
     }
+    <div class="defil">
     <table class="t">
       <thead><tr><th>Année</th><th class="d">Frais par mois</th><th class="d">Nbre de mois</th><th class="d">Total</th><th></th></tr></thead>
       <tbody>
@@ -97,6 +100,7 @@
       </tbody>
       <tfoot><tr><td colspan="3">Total</td><td class="d">{{ d.totalFrais() | currency: 'EUR' : 'symbol' : '1.2-2' }}</td><td></td></tr></tfoot>
     </table>
+    </div>
     <p class="aide">Comme dans l'Excel : frais par mois × nombre de mois de l'année. Pour l'année en cours, mettez à jour le nombre de mois chaque mois, puis cliquez sur ✓. Le solde calculé baisse du total.</p>
   </section>
 
@@ -113,6 +117,14 @@
     <p class="aide">Solde calculé = cotisations + dons − frais − dépenses + fonds non affectés. Détails et graphiques : <a routerLink="/accueil">Statistiques</a>.</p>
   </section>
 </div>
+
+@if (auth.isAdmin()) {
+  <div class="lien-membres">
+    <span><i class="pi pi-link"></i> Lien de consultation pour les membres (lecture seule) :</span>
+    <code>{{ lienConsultation }}</code>
+    <button (click)="copierLien()">{{ lienCopie() ? 'Copié ✓' : 'Copier' }}</button>
+  </div>
+}
 
 <section class="compteurs">
   <div class="compte vert apparait" style="--d:.05s"><span>✅</span><strong><app-compteur [valeur]="aJour().length" /></strong><small>A jour</small></div>
