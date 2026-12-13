@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { DonneesService } from '../../core/donnees.service';
 
@@ -17,6 +17,8 @@ export class Layout implements OnInit {
 
   ngOnInit() {
     this.d.charger();
+    // le menu se referme après chaque changement de page
+    this.router.events.subscribe((e) => { if (e instanceof NavigationEnd) this.ouvert.set(false); });
   }
 
   async sortir() {

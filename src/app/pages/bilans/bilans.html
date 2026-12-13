@@ -43,12 +43,28 @@
 
 <section class="panneau bas apparait">
   <div class="kv"><span>Frais bancaire (par mois)</span><b>{{ frais().mensuel | currency: 'EUR' : 'symbol' : '1.2-2' }}</b></div>
-  <div class="kv"><span>Nbre_mois</span><b>{{ frais().nb }}</b></div>
-  <div class="kv"><span>Total frais bancaires</span><b>{{ frais().total | currency: 'EUR' : 'symbol' : '1.2-2' }}</b></div>
-  <p class="aide">Les frais se modifient depuis le tableau de bord (cadre « Frais bancaires »).</p>
+  <div class="kv"><span>Nombre de mois</span><b>{{ frais().nb }}</b></div>
+  <div class="kv"><span>Total frais bancaires {{ annee() }}</span><b>{{ frais().total | currency: 'EUR' : 'symbol' : '1.2-2' }}</b></div>
   <hr />
   <div class="kv"><span>Cotisations {{ annee() }}</span><b>{{ totaux().cotisations | currency: 'EUR' : 'symbol' : '1.0-2' }}</b></div>
   <div class="kv"><span>Dépenses {{ annee() }}</span><b>{{ totaux().depenses | currency: 'EUR' : 'symbol' : '1.0-2' }}</b></div>
   <div class="kv gros" [class.neg]="totaux().solde < 0"><span>Solde</span><b>{{ totaux().solde | currency: 'EUR' : 'symbol' : '1.0-2' }}</b></div>
   <div class="kv"><span>Solde après frais bancaires</span><b>{{ totaux().apresFrais | currency: 'EUR' : 'symbol' : '1.2-2' }}</b></div>
+</section>
+
+<section class="panneau bas apparait">
+  <h3>Historique des frais bancaires</h3>
+  @if (nbDoublons() > 0 && auth.isAdmin()) {
+    <p class="aide">{{ nbDoublons() }} ligne(s) de frais en double détectée(s). <p-button label="Supprimer les doublons" size="small" severity="secondary" (onClick)="retirerDoublons()" /></p>
+  }
+  <table class="hist">
+    <thead><tr><th>Année</th><th>Frais par mois</th><th>Nbre de mois</th><th>Total</th></tr></thead>
+    <tbody>
+      @for (l of historiqueFrais(); track l.annee) {
+        <tr [class.sel]="l.annee === annee()"><td>{{ l.annee }}</td><td>{{ l.mensuel | currency: 'EUR' : 'symbol' : '1.2-2' }}</td><td>{{ l.nb }}</td><td>{{ l.total | currency: 'EUR' : 'symbol' : '1.2-2' }}</td></tr>
+      }
+    </tbody>
+    <tfoot><tr><td colspan="3">Total depuis octobre 2020</td><td>{{ totalFraisHisto() | currency: 'EUR' : 'symbol' : '1.2-2' }}</td></tr></tfoot>
+  </table>
+  <p class="aide">Pour saisir ou corriger les frais : Tableau de bord → « Mise à jour du mois ».</p>
 </section>

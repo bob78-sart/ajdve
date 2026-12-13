@@ -87,7 +87,7 @@ export class Tableau {
   });
 
   private construireFrais() {
-    const fin = this.aujourdhui.getFullYear();
+    const fin = this.aujourdhui.getFullYear() + 1; // l'année suivante est saisissable dès maintenant (ex. 2027)
     const l: { annee: number; mensuel: number; nb: number; enCours: boolean }[] = [];
     for (let a = fin; a >= 2020; a--) {
       const du = this.d.frais().filter((f) => f.annee === a);
@@ -129,6 +129,10 @@ export class Tableau {
   banque = 0;
   dateBanque = '';
   ajustement = 0;
+  fraisMensuel = 0;
+  fraisNb = 0;
+  fraisAnnee = this.aujourdhui.getFullYear();
+  anneesFrais = computed(() => this.fraisLignes().map((l) => l.annee).filter((a) => a <= this.aujourdhui.getFullYear()));
   enEnregistrement = signal(false);
 
   ouvrirReglages() {
@@ -136,7 +140,16 @@ export class Tableau {
     this.banque = p.soldeBanque;
     this.dateBanque = p.dateBanque || new Date().toISOString().slice(0, 10);
     this.ajustement = p.ajustement;
+    this.fraisAnnee = this.aujourdhui.getFullYear();
+    this.changerAnneeFrais(this.fraisAnnee);
     this.reglagesOuverts.set(!this.reglagesOuverts());
+  }
+
+  changerAnneeFrais(a: number | string) {
+    this.fraisAnnee = Number(a);
+    const f = this.fraisLignes().find((x) => x.annee === this.fraisAnnee);
+    this.fraisMensuel = f?.mensuel ?? 0;
+    this.fraisNb = f?.nb ?? 0;
   }
 
   async enregistrerReglages() {
@@ -148,6 +161,11 @@ export class Tableau {
         dateBanque: this.dateBanque,
         ajustement: arrondir(Number(this.ajustement) || 0),
       });
+      await this.d.definirFraisAnnee(
+        this.fraisAnnee,
+        arrondir(Number(this.fraisMensuel) || 0),
+        Math.min(12, Math.max(0, Math.round(Number(this.fraisNb) || 0))),
+      );
       this.reglagesOuverts.set(false);
     } catch (e: any) {
       this.erreur.set('Enregistrement impossible : ' + (e?.message ?? e));

@@ -20,3 +20,7 @@ h1 { margin: .25rem 0 0; text-align: center; color: var(--brand); letter-spacing
 .uid p { margin: .25rem 0; }
 .lien { background: none; border: 0; color: var(--brand); cursor: pointer; font-size: .85rem; }
 .lien:hover { text-decoration: underline; }
+
+.champ input { padding-right: 2.6rem; }
+.champ .oeil { position: absolute; right: .4rem; top: 50%; transform: translateY(-50%); background: none; border: 0; cursor: pointer; padding: .5rem; color: var(--muted); }
+.champ .oeil i { position: static; transform: none; }

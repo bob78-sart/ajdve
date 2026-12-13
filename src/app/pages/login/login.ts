@@ -17,6 +17,7 @@ export class Login {
 
   email = '';
   motDePasse = '';
+  voir = signal(false);
   enCours = signal(false);
   message = signal('');
   ok = signal(false);

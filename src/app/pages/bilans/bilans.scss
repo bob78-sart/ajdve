@@ -21,3 +21,12 @@ select { padding: .45rem .6rem; border: 1px solid #cbd5e1; border-radius: 8px; f
 .aide { color: var(--muted); font-size: .8rem; }
 hr { border: 0; border-top: 2px solid #e2e8f0; margin: .8rem 0; }
 .bas { max-width: 34rem; }
+
+.mini { width: 6rem; text-align: right; }
+
+.hist { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.hist th { text-align: left; color: var(--muted); font-weight: 600; padding: .4rem .5rem; border-bottom: 2px solid #e2e8f0; }
+.hist th:not(:first-child), .hist td:not(:first-child) { text-align: right; }
+.hist td { padding: .4rem .5rem; border-bottom: 1px solid #f1f5f9; }
+.hist tr.sel td { background: #f0fdfa; font-weight: 600; }
+.hist tfoot td { font-weight: 700; border-top: 2px solid #e2e8f0; }

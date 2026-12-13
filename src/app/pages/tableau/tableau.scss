@@ -84,3 +84,13 @@ textarea { width: 100%; font: inherit; font-size: .85rem; padding: .6rem; border
 .lien-membres { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .8rem 0; padding: .6rem .9rem; border-radius: 12px; background: #f0fdfa; border: 1px solid #99f6e4; color: #134e4a; font-size: .85rem; }
 .lien-membres code { background: #fff; padding: .2rem .5rem; border-radius: 6px; word-break: break-all; }
 .lien-membres button { border: 0; background: var(--brand); color: #fff; padding: .3rem .9rem; border-radius: 999px; cursor: pointer; font: inherit; }
+
+.titre-section { margin: 1.4rem 0 .2rem; font-size: 1.05rem; color: #134e4a; display: flex; align-items: center; gap: .6rem; }
+.titre-section::after { content: ''; flex: 1; height: 2px; background: linear-gradient(90deg, #99f6e4, transparent); border-radius: 2px; }
+.rouge-txt { color: #dc2626; }
+.kpis { margin: .6rem 0 .2rem; }
+.duo { margin-top: .6rem; margin-bottom: .2rem; }
+.colonnes { margin-top: .6rem; }
+.lien-membres { margin-top: 1.4rem; }
+
+.annee-frais { padding: .45rem .5rem; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; background: #fff; }

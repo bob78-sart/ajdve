@@ -12,7 +12,10 @@
     </span>
     <span class="champ">
       <i class="pi pi-lock"></i>
-      <input pInputText name="mdp" type="password" placeholder="Mot de passe" autocomplete="current-password" [(ngModel)]="motDePasse" required />
+      <input pInputText name="mdp" [type]="voir() ? 'text' : 'password'" placeholder="Mot de passe" autocomplete="current-password" [(ngModel)]="motDePasse" required />
+      <button type="button" class="oeil" (click)="voir.set(!voir())" [attr.aria-label]="voir() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'">
+        <i class="pi" [class.pi-eye]="!voir()" [class.pi-eye-slash]="voir()"></i>
+      </button>
     </span>
 
     @if (message()) {

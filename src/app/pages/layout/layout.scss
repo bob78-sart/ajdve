@@ -21,10 +21,13 @@
 .contenu { flex: 1; min-width: 0; padding: 1.5rem; max-width: none; }
 .erreur { background: #fee2e2; color: #991b1b; padding: .6rem .8rem; border-radius: 10px; }
 .voile { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 25; }
-@media (max-width: 800px) {
-  .topbar { display: flex; }
+@media (max-width: 1000px) {
+  .topbar { display: flex; padding: .9rem 1rem; gap: .8rem; font-size: 1.25rem; }
+  .topbar .pastille { width: 2.4rem; height: 2.4rem; font-size: 1.2rem; }
+  .burger { font-size: 1.7rem; padding: .3rem .6rem; min-width: 2.8rem; min-height: 2.8rem; }
+  .menu a, .sortie { font-size: 1.05rem; padding: .85rem 1rem; }
   .cadre { display: block; }
-  .menu { position: fixed; z-index: 30; top: 0; left: 0; transform: translateX(-100%); transition: transform .25s; box-shadow: var(--ombre-fort); }
-  .menu.ouvert { transform: none; }
+  .menu { position: fixed; z-index: 30; top: 0; left: 0; transform: translateX(-105%); visibility: hidden; transition: transform .25s, visibility .25s; }
+  .menu.ouvert { transform: none; visibility: visible; box-shadow: var(--ombre-fort); }
   .contenu { padding: .9rem; }
 }

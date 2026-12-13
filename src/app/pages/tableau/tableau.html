@@ -6,7 +6,7 @@
   <div class="actions">
     @if (auth.isAdmin()) {
       <p-button label="Envoyer au groupe" icon="pi pi-send" (onClick)="ouvrirPartage()" />
-      <p-button label="Solde banque" icon="pi pi-building-columns" severity="secondary" [outlined]="true" (onClick)="ouvrirReglages()" />
+      <p-button label="Mise à jour du mois" icon="pi pi-building-columns" severity="secondary" [outlined]="true" (onClick)="ouvrirReglages()" />
     }
     <p-button label="Exporter en Excel" icon="pi pi-file-excel" severity="secondary" [loading]="enExport()" (onClick)="exporter()" />
   </div>
@@ -27,7 +27,7 @@
       @else if (d.ecart() > 0) { <span class="pastille mauvais"><i class="pi pi-exclamation-triangle"></i> écart {{ d.ecart() | currency: 'EUR' : 'symbol' : '1.2-2' }} : il manque des cotisations à saisir</span> }
       @else { <span class="pastille mauvais"><i class="pi pi-info-circle"></i> écart {{ d.ecart() | currency: 'EUR' : 'symbol' : '1.2-2' }} : trop de cotisations saisies ou frais à saisir</span> }
     } @else {
-      <small class="sous-ligne">Aucun solde bancaire saisi : cliquez sur « Solde banque »</small>
+      <small class="sous-ligne">Aucun solde bancaire saisi : cliquez sur « Mise à jour du mois »</small>
     }
   </div>
   <div class="bloc">
@@ -45,7 +45,7 @@
 
 @if (reglagesOuverts()) {
   <section class="panneau reglages apparait">
-    <h3>Solde du compte à la date de la saisie</h3>
+    <h3>Mise à jour du mois : solde de la banque et frais bancaires</h3>
     <div class="ligne">
       <label>Solde LCL (€)</label>
       <input pInputText type="number" step="0.01" class="court" [(ngModel)]="banque" />
@@ -53,86 +53,44 @@
       <input pInputText type="date" [(ngModel)]="dateBanque" />
       <label>Fonds non affectés (€)</label>
       <input pInputText type="number" step="0.01" class="court" [(ngModel)]="ajustement" />
+    </div>
+    <div class="ligne">
+      <label>Frais bancaires de</label>
+      <select class="annee-frais" [ngModel]="fraisAnnee" (ngModelChange)="changerAnneeFrais($event)">
+        @for (a of anneesFrais(); track a) { <option [ngValue]="a">{{ a }}</option> }
+      </select>
+      <label>: par mois (€)</label>
+      <input pInputText type="number" step="0.01" min="0" class="court" [(ngModel)]="fraisMensuel" />
+      <label>nombre de mois écoulés</label>
+      <input pInputText type="number" step="1" min="0" max="12" class="court" [(ngModel)]="fraisNb" />
+      <label>= {{ (fraisMensuel * fraisNb) | currency: 'EUR' : 'symbol' : '1.2-2' }}</label>
       <p-button label="Enregistrer" icon="pi pi-check" [loading]="enEnregistrement()" (onClick)="enregistrerReglages()" />
     </div>
-    <p class="aide">À chaque saisie : mettez le montant visible sur le compte ce jour-là. L'écart doit être 0 avant de publier dans le groupe.</p>
+    <p class="aide">À chaque mise à jour : reportez le solde du relevé LCL et la date, puis les frais bancaires de l'année. L'écart doit être 0 avant de publier. L'historique des frais, année par année, se consulte dans « Bilan annuel ». Pour corriger une ancienne année, choisissez-la dans la liste.</p>
   </section>
 }
 
+<h2 class="titre-section">Situation des membres</h2>
+<section class="kpis">
+  <div class="kpi apparait" style="--c:#16a34a; --d:.05s"><i class="pi pi-check-circle"></i><span>À jour</span><strong><app-compteur [valeur]="aJour().length" /></strong></div>
+  <div class="kpi apparait" style="--c:#f59e0b; --d:.1s"><i class="pi pi-clock"></i><span>En retard</span><strong><app-compteur [valeur]="enRetard().length" /></strong></div>
+  <div class="kpi apparait" style="--c:#dc2626; --d:.15s"><i class="pi pi-wallet"></i><span>Total dû (retards)</span><strong class="rouge-txt"><app-compteur [valeur]="totalDu()" [euros]="true" /></strong></div>
+  <div class="kpi apparait" style="--c:#e11d48; --d:.2s"><i class="pi pi-ban"></i><span>Jamais cotisé</span><strong><app-compteur [valeur]="jamais().length" /></strong></div>
+  <div class="kpi apparait" style="--c:#94a3b8; --d:.25s"><i class="pi pi-pause-circle"></i><span>Non concernés (NC)</span><strong><app-compteur [valeur]="nc()" /></strong></div>
+  <a routerLink="/membres" class="kpi apparait" style="--c:#14b8a6; --d:.35s"><i class="pi pi-user-plus"></i><span>Membres actifs</span><strong><app-compteur [valeur]="actifs()" /></strong></a>
+  <a routerLink="/membres" class="kpi apparait" style="--c:#94a3b8; --d:.4s"><i class="pi pi-user-minus"></i><span>Membres inactifs</span><strong><app-compteur [valeur]="inactifs()" /></strong></a>
+</section>
+
+<h2 class="titre-section">Finances</h2>
 <section class="kpis">
   <div class="kpi apparait" style="--c:#0d9488; --d:.05s"><i class="pi pi-money-bill"></i><span>Cotisations saisies</span><strong><app-compteur [valeur]="d.totalCotisations()" [euros]="true" /></strong></div>
   <div class="kpi apparait" style="--c:#64748b; --d:.15s"><i class="pi pi-building-columns"></i><span>Frais bancaires</span><strong><app-compteur [valeur]="d.totalFrais()" [euros]="true" /></strong></div>
   <div class="kpi apparait" style="--c:#e11d48; --d:.2s"><i class="pi pi-shopping-cart"></i><span>Dépenses</span><strong><app-compteur [valeur]="d.totalDepenses()" [euros]="true" /></strong></div>
   <div class="kpi apparait" style="--c:#7c3aed; --d:.25s"><i class="pi pi-lock"></i><span>Fonds non affectés</span><strong><app-compteur [valeur]="d.parametres().ajustement" [euros]="true" /></strong></div>
   <div class="kpi apparait" style="--c:#0f766e; --d:.3s"><i class="pi pi-calculator"></i><span>Solde calculé</span><strong><app-compteur [valeur]="d.solde()" [euros]="true" /></strong></div>
-  <a routerLink="/membres" class="kpi apparait" style="--c:#14b8a6; --d:.35s"><i class="pi pi-user-plus"></i><span>Membres actifs</span><strong><app-compteur [valeur]="actifs()" /></strong></a>
-  <a routerLink="/membres" class="kpi apparait" style="--c:#94a3b8; --d:.4s"><i class="pi pi-user-minus"></i><span>Membres inactifs</span><strong><app-compteur [valeur]="inactifs()" /></strong></a>
 </section>
 
-<div class="duo">
-  <section class="panneau apparait">
-    <h3>Frais bancaires</h3>
-    <p class="gros-frais">{{ d.totalFrais() | currency: 'EUR' : 'symbol' : '1.2-2' }} <small>au total depuis octobre 2020</small></p>
-    @if (nbDoublons() > 0) {
-      <div class="rappel">
-        <span><i class="pi pi-exclamation-triangle"></i> {{ nbDoublons() }} ligne(s) de frais en double détectée(s).</span>
-        @if (auth.isAdmin()) { <button (click)="retirerDoublons()">Supprimer les doublons</button> }
-      </div>
-    }
-    <div class="defil">
-    <table class="t">
-      <thead><tr><th>Année</th><th class="d">Frais par mois</th><th class="d">Nbre de mois</th><th class="d">Total</th><th></th></tr></thead>
-      <tbody>
-        @for (l of fraisLignes(); track l.annee) {
-          <tr>
-            <td>{{ l.annee }}</td>
-            @if (auth.isAdmin()) {
-              <td class="d"><input pInputText type="number" step="0.01" min="0" class="mini" [(ngModel)]="l.mensuel" /></td>
-              <td class="d"><input pInputText type="number" step="1" min="0" max="12" class="mini" [(ngModel)]="l.nb" /></td>
-              <td class="d">{{ totalLigne(l) | currency: 'EUR' : 'symbol' : '1.2-2' }}</td>
-              <td class="d"><button class="ok-btn" title="Enregistrer" [disabled]="fraisEnCours()" (click)="enregistrerFrais(l)"><i class="pi pi-check"></i></button></td>
-            } @else {
-              <td class="d">{{ l.mensuel | currency: 'EUR' : 'symbol' : '1.2-2' }}</td><td class="d">{{ l.nb }}</td>
-              <td class="d">{{ totalLigne(l) | currency: 'EUR' : 'symbol' : '1.2-2' }}</td><td></td>
-            }
-          </tr>
-        }
-      </tbody>
-      <tfoot><tr><td colspan="3">Total</td><td class="d">{{ d.totalFrais() | currency: 'EUR' : 'symbol' : '1.2-2' }}</td><td></td></tr></tfoot>
-    </table>
-    </div>
-    <p class="aide">Comme dans l'Excel : frais par mois × nombre de mois de l'année. Pour l'année en cours, mettez à jour le nombre de mois chaque mois, puis cliquez sur ✓. Le solde calculé baisse du total.</p>
-  </section>
-
-  <section class="panneau apparait">
-    <h3>Bilan {{ bilanAnnee().annee }}</h3>
-    <table class="t">
-      <tbody>
-        <tr><td>Cotisations</td><td class="d">{{ bilanAnnee().cotisations | currency: 'EUR' : 'symbol' : '1.2-2' }}</td></tr>
-        <tr><td>Frais bancaires</td><td class="d">− {{ bilanAnnee().frais | currency: 'EUR' : 'symbol' : '1.2-2' }}</td></tr>
-        <tr><td>Dépenses</td><td class="d">− {{ bilanAnnee().depenses | currency: 'EUR' : 'symbol' : '1.2-2' }}</td></tr>
-      </tbody>
-      <tfoot><tr><td>Résultat {{ bilanAnnee().annee }}</td><td class="d">{{ bilanAnnee().resultat | currency: 'EUR' : 'symbol' : '1.2-2' }}</td></tr></tfoot>
-    </table>
-    <p class="aide">Solde calculé = cotisations + dons − frais − dépenses + fonds non affectés. Détails et graphiques : <a routerLink="/accueil">Statistiques</a>.</p>
-  </section>
-</div>
-
-@if (auth.isAdmin()) {
-  <div class="lien-membres">
-    <span><i class="pi pi-link"></i> Lien de consultation pour les membres (lecture seule) :</span>
-    <code>{{ lienConsultation }}</code>
-    <button (click)="copierLien()">{{ lienCopie() ? 'Copié ✓' : 'Copier' }}</button>
-  </div>
-}
-
-<section class="compteurs">
-  <div class="compte vert apparait" style="--d:.05s"><span>✅</span><strong><app-compteur [valeur]="aJour().length" /></strong><small>A jour</small></div>
-  <div class="compte orange apparait" style="--d:.1s"><span>⏰</span><strong><app-compteur [valeur]="enRetard().length" /></strong><small>En retard</small></div>
-  <div class="compte rouge apparait" style="--d:.15s"><span>🛑</span><strong><app-compteur [valeur]="jamais().length" /></strong><small>Jamais cotisé</small></div>
-  <div class="compte gris apparait" style="--d:.2s"><span>⏸️</span><strong><app-compteur [valeur]="nc()" /></strong><small>Non concernés (NC)</small></div>
-</section>
-
+<h2 class="titre-section">Détail des membres</h2>
 <div class="colonnes">
   <section class="panneau apparait">
     <h3>01 · Membres à jour</h3>
@@ -182,6 +140,14 @@
     </div>
   </section>
 </div>
+
+@if (auth.isAdmin()) {
+  <div class="lien-membres">
+    <span><i class="pi pi-link"></i> Lien de consultation pour les membres (lecture seule) :</span>
+    <code>{{ lienConsultation }}</code>
+    <button (click)="copierLien()">{{ lienCopie() ? 'Copié ✓' : 'Copier' }}</button>
+  </div>
+}
 
 <p class="aide">
   Un membre est « à jour » quand tous les mois avant le mois en cours sont payés. Le montant dû couvre tous les mois non payés depuis l'inscription,

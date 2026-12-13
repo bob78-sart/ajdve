@@ -46,6 +46,30 @@ export class Bilans {
     return { mensuel, nb: du.length, total: arrondir(du.reduce((s, f) => s + f.montant, 0)) };
   });
 
+  /** historique des frais bancaires, une ligne par année depuis 2020 (lecture seule) */
+  historiqueFrais = computed(() => {
+    const l: { annee: number; mensuel: number; nb: number; total: number }[] = [];
+    for (let a = new Date().getFullYear(); a >= 2020; a--) {
+      const du = this.d.frais().filter((f) => f.annee === a);
+      l.push({ annee: a, mensuel: du.length ? Math.max(...du.map((f) => f.montant)) : 0, nb: du.length, total: arrondir(du.reduce((s, f) => s + f.montant, 0)) });
+    }
+    return l;
+  });
+  totalFraisHisto = computed(() => arrondir(this.d.frais().reduce((s, f) => s + f.montant, 0)));
+  nbDoublons = computed(() => {
+    const vus = new Set<string>();
+    let n = 0;
+    for (const f of this.d.frais()) {
+      const k = `${f.annee}-${f.mois}-${f.montant}`;
+      if (vus.has(k)) n++; else vus.add(k);
+    }
+    return n;
+  });
+
+  async retirerDoublons() {
+    try { await this.d.supprimerDoublonsFrais(); } catch (e: any) { this.erreur.set('Suppression impossible : ' + (e?.message ?? e)); }
+  }
+
   totaux = computed(() => {
     const t = this.trimestres();
     const cotisations = arrondir(t.reduce((s, x) => s + x.montant, 0));

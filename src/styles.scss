@@ -22,3 +22,11 @@ img { max-width: 100%; }
 
 @keyframes apparait { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .apparait { animation: apparait .45s ease both; }
+
+/* ===== Téléphone : tout est agrandi pour être lisible sans zoom ===== */
+@media (max-width: 700px) {
+  html { font-size: 17.5px; }
+  input, select, textarea, .p-inputtext, .p-select-label { font-size: 16px !important; } /* évite le zoom automatique de l'iPhone */
+  button, .p-button { min-height: 2.6rem; }
+  table { font-size: 1rem; }
+}
