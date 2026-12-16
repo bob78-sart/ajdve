@@ -91,28 +91,32 @@
 </section>
 
 <h2 class="titre-section">Détail des membres</h2>
+<label class="recherche"><i class="pi pi-search"></i><input pInputText type="search" placeholder="Rechercher un membre (prénom, ville, 4 chiffres)" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" /></label>
 <div class="colonnes">
   <section class="panneau apparait">
-    <h3>01 · Membres à jour</h3>
+    <button type="button" class="repli" (click)="ouvertA.set(!ouvertA())"><span>01 · Membres à jour <b>{{ aJourF().length }}</b></span><i class="pi" [class.pi-chevron-down]="!(ouvertA() || cherche())" [class.pi-chevron-up]="ouvertA() || cherche()"></i></button>
+    @if (ouvertA() || cherche()) {
     <div class="defil">
-      <table class="t">
+      <table class="t t-aj">
         <thead><tr><th>Prénoms</th><th>Ville</th><th class="d">Engagement mensuel</th></tr></thead>
         <tbody>
-          @for (x of aJour(); track x.membre.id) {
+          @for (x of aJourF(); track x.membre.id) {
             <tr><td>{{ x.membre.prenom }}</td><td>{{ x.membre.ville }}</td><td class="d">{{ x.s.engagement }} €</td></tr>
           } @empty { <tr><td colspan="3" class="vide">Personne pour l'instant</td></tr> }
         </tbody>
       </table>
     </div>
+    }
   </section>
 
   <section class="panneau apparait large">
-    <h3>02 · Membres en retard</h3>
+    <button type="button" class="repli" (click)="ouvertR.set(!ouvertR())"><span>02 · Membres en retard <b>{{ enRetardF().length }}</b></span><i class="pi" [class.pi-chevron-down]="!(ouvertR() || cherche())" [class.pi-chevron-up]="ouvertR() || cherche()"></i></button>
+    @if (ouvertR() || cherche()) {
     <div class="defil">
-      <table class="t">
+      <table class="t t-re">
         <thead><tr><th>Prénoms</th><th>Ville</th><th class="d">Engagement mensuel</th><th class="d">Montant dû</th><th class="d">Total mois</th></tr></thead>
         <tbody>
-          @for (x of enRetard(); track x.membre.id) {
+          @for (x of enRetardF(); track x.membre.id) {
             <tr>
               <td>{{ x.membre.prenom }}</td><td>{{ x.membre.ville }}</td>
               <td class="d">{{ x.s.engagement }} €</td>
@@ -124,20 +128,23 @@
         <tfoot><tr><td colspan="3">Total dû</td><td class="d du">{{ totalDu() | currency: 'EUR' : 'symbol' : '1.0-2' }}</td><td></td></tr></tfoot>
       </table>
     </div>
+    }
   </section>
 
   <section class="panneau apparait">
-    <h3>03 · Membres n'ayant jamais cotisé</h3>
+    <button type="button" class="repli" (click)="ouvertJ.set(!ouvertJ())"><span>03 · Membres n'ayant jamais cotisé <b>{{ jamaisF().length }}</b></span><i class="pi" [class.pi-chevron-down]="!(ouvertJ() || cherche())" [class.pi-chevron-up]="ouvertJ() || cherche()"></i></button>
+    @if (ouvertJ() || cherche()) {
     <div class="defil">
-      <table class="t">
+      <table class="t t-ja">
         <thead><tr><th>Prénoms</th><th>Ville</th></tr></thead>
         <tbody>
-          @for (x of jamais(); track x.membre.id) {
+          @for (x of jamaisF(); track x.membre.id) {
             <tr><td>{{ x.membre.prenom }}</td><td>{{ x.membre.ville }}</td></tr>
           } @empty { <tr><td colspan="2" class="vide">Personne</td></tr> }
         </tbody>
       </table>
     </div>
+    }
   </section>
 </div>
 

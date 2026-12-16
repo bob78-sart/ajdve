@@ -51,6 +51,23 @@ export class Tableau {
   nc = computed(() => this.suivi().filter((x) => x.s.statut === 'NC').length);
   totalDu = computed(() => arrondir(this.enRetard().reduce((s, x) => s + x.s.montantDu, 0)));
 
+  // --- recherche par prénom / ville / 4 chiffres, et sections repliables (sur téléphone : seule « En retard » est ouverte) ---
+  recherche = signal('');
+  cherche = computed(() => this.recherche().trim().length > 0);
+  private telephone = typeof window !== 'undefined' && window.innerWidth <= 700;
+  ouvertA = signal(!this.telephone);
+  ouvertR = signal(true);
+  ouvertJ = signal(!this.telephone);
+  private norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  private filtrer<T extends { membre: { prenom: string; ville: string; tel4?: string } }>(l: T[]): T[] {
+    const q = this.norm(this.recherche().trim());
+    if (!q) return l;
+    return l.filter((x) => this.norm(`${x.membre.prenom} ${x.membre.ville} ${x.membre.tel4 ?? ''}`).includes(q));
+  }
+  aJourF = computed(() => this.filtrer(this.aJour()));
+  enRetardF = computed(() => this.filtrer(this.enRetard()));
+  jamaisF = computed(() => this.filtrer(this.jamais()));
+
   /** Date et solde affichés = ceux de la dernière « saisie du solde du compte » (pas les cotisations) */
   dateAffichee = computed(() => {
     const t = this.d.parametres().dateBanque;

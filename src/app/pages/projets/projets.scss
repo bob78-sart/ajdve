@@ -50,3 +50,12 @@ h1 { margin: 0; color: var(--brand); }
 .prevu p { margin: .3rem 0; }
 .prevu ul { margin: 0; padding-left: 1.1rem; font-size: .85rem; color: #334155; }
 .prevu[data-type='Information'] { border-left-color: #94a3b8; background: #f8fafc; }
+
+/* Téléphone : colonnes serrées autour du contenu (plus d'écart énorme entre Prénom, Ville, Engagement) */
+@media (max-width: 700px) {
+  .t { width: auto; min-width: 0; max-width: 100%; font-size: .95rem; }
+  .t th, .t td { padding: .5rem .65rem; white-space: normal; }
+  .t th.d, .t td.d { white-space: nowrap; }
+  .t th { font-size: .8rem; line-height: 1.15; }
+  .defil { overflow-x: auto; }
+}

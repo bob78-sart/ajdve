@@ -27,3 +27,11 @@ small { color: var(--muted); }
 .chg { display: flex; gap: .5rem; flex-wrap: wrap; }
 .chg > * { flex: 1; min-width: 9rem; }
 .aide-chg { color: var(--muted); font-size: .78rem; }
+
+@media (max-width: 700px) {
+  .tableau { overflow-x: hidden; }
+  .avatar { display: none; }
+  .tableau th, .tableau td { padding: .6rem .45rem !important; font-size: .95rem; }
+  .tableau th { font-size: .8rem; }
+  .actions { white-space: normal; }
+}
