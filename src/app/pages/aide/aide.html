@@ -1,0 +1,64 @@
+<h1>Aide</h1>
+<p class="sous">Mode d’emploi : publier les cotisations du mois en 4 étapes, environ 10 minutes.</p>
+
+@if (auth.isAdmin()) {
+  <h2 class="titre">Le mois, pas à pas</h2>
+  @for (e of etapes; track e.titre) {
+    <article class="etape apparait">
+      <header><span class="rond" [class.ok]="e.n === '✓'">{{ e.n }}</span><h3>{{ e.titre }}</h3><span class="tps">{{ e.temps }}</span></header>
+      <div class="deux">
+        <div>
+          <ol>@for (p of e.points; track p) { <li>{{ p }}</li> }</ol>
+          @if (e.astuce) { <p class="astuce">{{ e.astuce }}</p> }
+        </div>
+        <div class="maquette" aria-hidden="true">
+          @switch (e.visuel) {
+            @case ('solde') {
+              <div class="l"><b>Tableau de bord</b><span class="cadre"><span class="mb">Mise à jour du mois</span></span></div>
+              <div class="l">Solde du compte LCL (€) <span class="cadre"><span class="ch">5 580,36</span></span></div>
+              <div class="l">Date du relevé <span class="cadre"><span class="ch">06/12/2026</span></span></div>
+            }
+            @case ('frais') {
+              <div class="l">Frais bancaires de <span class="ch">2026</span></div>
+              <div class="l"><span class="cadre"><span class="l2">par mois <span class="ch">5,33</span> × mois <span class="ch">11</span> <b>= 58,63 €</b></span></span></div>
+              <div class="l"><span class="cadre"><span class="mb vert">Enregistrer</span></span></div>
+            }
+            @case ('cotis') {
+              <div class="l"><span><b>Abdoulaye</b> · Bruxelles</span><span class="cadre"><span class="mb vert">Saisir</span></span></div>
+              <div class="l"><span class="cadre"><span class="ch g">Du mois Janvier 2027</span></span><span class="cadre"><span class="ch g">Au mois Mars 2027</span></span></div>
+              <div class="l">Montant : <b>15 €</b> (3 mois × 5 €)</div>
+            }
+            @case ('ecart') {
+              <div class="hero"><small>SOLDE COMPTE AJDVE</small><strong>5 580,36 €</strong><span class="cadre jaune"><span class="pastille">✓ écart 0 : cotisations et frais saisis = compte</span></span></div>
+            }
+            @case ('envoi') {
+              <div class="l banc">Le point du mois n’a pas encore été envoyé au groupe. <span class="cadre"><span class="mb">Préparer</span></span></div>
+              <div class="l"><span class="ch g">Tableau de bord</span><span class="cadre"><span class="ch g on">Cotisations</span></span><span class="ch g">Point financier</span></div>
+              <div class="l"><span class="mb vert">Image</span><span class="mb vert">PDF</span><span class="muted">puis WhatsApp</span></div>
+            }
+          }
+        </div>
+      </div>
+    </article>
+  }
+
+  <h2 class="titre">Liste à cocher du mois</h2>
+  <section class="liste">
+    @for (l of liste; track l; let i = $index) {
+      <label><input type="checkbox" [checked]="coches()[i]" (change)="basculer(i)" /> <span [class.fait]="coches()[i]">{{ i + 1 }}. {{ l }}</span></label>
+    }
+    <button type="button" class="reset" (click)="toutDecocher()">Tout décocher (nouveau mois)</button>
+  </section>
+
+  <h2 class="titre">De temps en temps</h2>
+  <section class="cases">
+    @for (o of occasionnel; track o[0]) { <div class="case"><b>{{ o[0] }}</b><span>{{ o[1] }}</span></div> }
+  </section>
+}
+
+<h2 class="titre">Côté membres</h2>
+<section class="cases">
+  <div class="case"><b>Retrouver sa situation</b><span>Dans le Tableau de bord, tapez votre prénom dans « Rechercher un membre » : vous voyez si vous êtes à jour, en retard (avec le montant) ou jamais cotisé.</span></div>
+  <div class="case"><b>Sans compte</b><span>Le lien de consultation (qui se termine par /consultation) s’ouvre sans e-mail ni mot de passe, en lecture seule.</span></div>
+  <div class="case"><b>Sur téléphone</b><span>Ouvrez le lien dans Safari ou Chrome, puis « Sur l’écran d’accueil » (menu Partager sur iPhone) pour l’avoir comme une application.</span></div>
+</section>

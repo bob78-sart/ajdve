@@ -17,6 +17,7 @@ export const routes: Routes = [
       { path: 'accueil', loadComponent: () => import('./pages/accueil/accueil').then((m) => m.Accueil) },
       { path: 'cotisations', loadComponent: () => import('./pages/cotisations/cotisations').then((m) => m.Cotisations) },
       { path: 'import', canActivate: [adminGuard], loadComponent: () => import('./pages/import/import').then((m) => m.ImportExcel) },
+      { path: 'aide', loadComponent: () => import('./pages/aide/aide').then((m) => m.Aide) },
       { path: 'membres', loadComponent: () => import('./pages/membres/membres').then((m) => m.Membres) },
     ],
   },
