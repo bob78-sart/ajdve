@@ -77,8 +77,8 @@
   <div class="kpi apparait" style="--c:#dc2626; --d:.15s"><i class="pi pi-wallet"></i><span>Total dû (retards)</span><strong class="rouge-txt"><app-compteur [valeur]="totalDu()" [euros]="true" /></strong></div>
   <div class="kpi apparait" style="--c:#e11d48; --d:.2s"><i class="pi pi-ban"></i><span>Jamais cotisé</span><strong><app-compteur [valeur]="jamais().length" /></strong></div>
   <div class="kpi apparait" style="--c:#94a3b8; --d:.25s"><i class="pi pi-pause-circle"></i><span>Non concernés (NC)</span><strong><app-compteur [valeur]="nc()" /></strong></div>
-  <a routerLink="/membres" class="kpi apparait" style="--c:#14b8a6; --d:.35s"><i class="pi pi-user-plus"></i><span>Membres actifs</span><strong><app-compteur [valeur]="actifs()" /></strong></a>
-  <a routerLink="/membres" class="kpi apparait" style="--c:#94a3b8; --d:.4s"><i class="pi pi-user-minus"></i><span>Membres inactifs</span><strong><app-compteur [valeur]="inactifs()" /></strong></a>
+  <a routerLink="/membres" [queryParams]="{ statut: 'Actif' }" class="kpi apparait" style="--c:#14b8a6; --d:.35s"><i class="pi pi-user-plus"></i><span>Membres actifs</span><strong><app-compteur [valeur]="actifs()" /></strong></a>
+  <a routerLink="/membres" [queryParams]="{ statut: 'Inactif' }" class="kpi apparait" style="--c:#94a3b8; --d:.4s"><i class="pi pi-user-minus"></i><span>Membres inactifs</span><strong><app-compteur [valeur]="inactifs()" /></strong></a>
 </section>
 
 <h2 class="titre-section">Finances</h2>

@@ -64,6 +64,7 @@ export interface Projet {
   nom: string;
   total: number; // montant total annoncé dans le fichier
   ordre: number;
+  annee?: number; // année de réalisation (sert au tri ; sinon déduite du nom)
   statut?: 'En cours' | 'Terminé'; // absent = terminé (projets de l'historique)
   contributions: ContributionProjet[];
 }

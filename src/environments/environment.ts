@@ -11,4 +11,12 @@ export const environment = {
   },
   // UID des administrateurs (visible dans Firebase > Authentication > Utilisateurs)
   adminUids: ['KhKBaepwv6ZZji24LO3JJqQK9kX2'] as string[],
+
+  comptes: {
+    KhKBaepwv6ZZji24LO3JJqQK9kX2: { nom: 'Admin', role: 'admin' },
+    L2ldEj01J2ckTYRnBvHdDiu4IKc2: { nom: 'Trésorier 1', role: 'tresorier' },
+    ABgsszzKWAMn7qpcu9tz1z3gQUh1: { nom: 'Trésorier 2', role: 'tresorier' },
+    EQ4ZKUG9TKewJOJbbUiqR0HkCtQ2: { nom: 'Président', role: 'president' },
+    vpjgjiuB3HcXUi9aWFEQEFpgzw92: { nom: 'Secrétariat', role: 'secretariat' },
+  } as Record<string, { nom: string; role: 'admin' | 'tresorier' | 'president' | 'secretariat' }>,
 };

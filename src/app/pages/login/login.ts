@@ -30,7 +30,7 @@ export class Login {
     this.enCours.set(true);
     try {
       await this.auth.login(this.email.trim(), this.motDePasse);
-      if (this.auth.isAdmin()) {
+      if (this.auth.compte()) {
         await this.router.navigateByUrl('/');
       } else {
         this.uidNonAutorise.set(this.auth.user()?.uid ?? '');

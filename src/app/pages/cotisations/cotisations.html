@@ -70,9 +70,9 @@
       </tbody>
       <tfoot>
         <tr>
-          <td class="coll">Total</td>
-          @for (t of totauxMois(); track $index) { <td>{{ t ? t : '' }}</td> }
-          <td class="total">{{ totalAnnee() | currency: 'EUR' : 'symbol' : '1.0-2' }}</td><td></td>@if (auth.isAdmin()) { <td></td> }
+          <td class="coll">{{ filtreActif() ? 'Total affiché' : 'Total' }}</td>
+          @for (t of (filtreActif() ? totauxAffiches() : totauxMois()); track $index) { <td>{{ t ? t : '' }}</td> }
+          <td class="total">{{ (filtreActif() ? totalAffiche() : totalAnnee()) | currency: 'EUR' : 'symbol' : '1.0-2' }}</td><td></td>@if (auth.isAdmin()) { <td></td> }
         </tr>
       </tfoot>
     </table>

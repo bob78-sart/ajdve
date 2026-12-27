@@ -107,6 +107,15 @@ export class Cotisations {
     for (const c of this.d.cotisations()) if (c.annee === this.anneeChoisie()) t[c.mois - 1] += c.montant;
     return t.map(arrondir);
   });
+  /** Totaux des seules lignes affichées (utile quand on filtre sur une personne) */
+  totauxAffiches = computed(() => {
+    const t = Array(12).fill(0);
+    for (const l of this.lignes()) l.cases.forEach((c, i) => { if (c.montant !== null) t[i] += c.montant; });
+    return t.map(arrondir);
+  });
+  totalAffiche = computed(() => arrondir(this.totauxAffiches().reduce((s, x) => s + x, 0)));
+  filtreActif = computed(() => this.recherche().trim() !== '');
+
   totalAnnee = computed(() => arrondir(this.totauxMois().reduce((s, x) => s + x, 0)));
 
   payeursMois = computed(() => {

@@ -10,4 +10,11 @@ export const environment = {
     measurementId: 'G-VDPPM02MLH',
   },
   adminUids: ['KhKBaepwv6ZZji24LO3JJqQK9kX2'] as string[],
+  comptes: {
+    UID_ADMIN: { nom: 'Admin', role: 'admin' },
+    UID_TRESORIER_1: { nom: 'Trésorier 1', role: 'tresorier' },
+    UID_TRESORIER_2: { nom: 'Trésorier 2', role: 'tresorier' },
+    UID_PRESIDENT: { nom: 'Président', role: 'president' },
+    UID_SECRETARIAT: { nom: 'Secrétariat', role: 'secretariat' },
+  } as Record<string, { nom: string; role: 'admin' | 'tresorier' | 'president' | 'secretariat' }>,
 };

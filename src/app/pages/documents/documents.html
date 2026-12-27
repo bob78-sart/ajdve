@@ -3,7 +3,7 @@
     <h1>Documents</h1>
     <p class="sous">Statuts, règlement, procès-verbaux : images, PDF ou liens, à consulter et à partager.</p>
   </div>
-  @if (auth.isAdmin()) {
+  @if (auth.peutDocuments()) {
     <p-button label="Ajouter" icon="pi pi-plus" (onClick)="ouvrirAjout()" />
   }
 </div>
@@ -31,7 +31,7 @@
         <b>{{ x.titre }}</b>
         <small>{{ x.categorie }} · {{ x.date | date: 'dd/MM/yyyy' }}</small>
       </div>
-      @if (auth.isAdmin()) {
+      @if (auth.peutDocuments()) {
         <button class="suppr" (click)="supprimer(x); $event.stopPropagation()" aria-label="Supprimer"><i class="pi pi-trash"></i></button>
       }
     </div>

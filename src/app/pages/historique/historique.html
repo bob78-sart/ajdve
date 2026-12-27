@@ -1,0 +1,27 @@
+<div class="entete">
+  <div>
+    <h1>Historique</h1>
+    <p class="sous">Qui a fait quoi : les 300 dernières actions. Le journal ne peut ni se modifier ni s’effacer.</p>
+  </div>
+  <div class="outils">
+    <select [ngModel]="filtre()" (ngModelChange)="filtre.set($event)">
+      <option value="">Tous les comptes</option>
+      @for (c of comptes(); track c) { <option [value]="c">{{ c }}</option> }
+    </select>
+    <p-button label="Actualiser" icon="pi pi-refresh" size="small" [outlined]="true" [loading]="chargement()" (onClick)="actualiser()" />
+  </div>
+</div>
+
+@if (erreur()) { <p class="erreur">{{ erreur() }}</p> }
+
+<section class="liste">
+  @for (l of visibles(); track l.id) {
+    <article class="ligne apparait">
+      <div class="quand">{{ l.date | date: 'dd/MM/yyyy HH:mm' }}</div>
+      <div class="quoi"><b>{{ l.action }}</b>@if (l.detail) { <span>{{ l.detail }}</span> }</div>
+      <div class="qui">{{ l.compte }} <small>{{ role(l.role) }}</small></div>
+    </article>
+  } @empty {
+    <p class="vide">Aucune action enregistrée pour le moment.</p>
+  }
+</section>

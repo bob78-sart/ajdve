@@ -9,14 +9,25 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
+  orderBy,
+  query,
   setDoc,
   updateDoc,
   writeBatch,
 } from '@angular/fire/firestore';
 import type { Classeur } from './import-excel';
 import { Bilan, Cotisation, Depense, DocumentAsso, Don, FraisBancaire, Membre, ParametresBilan, Projet, ProjetPrevu } from '../models/models';
+import { AuthService } from './auth.service';
 import { arrondir, norm } from './outils';
 import { engagementDe, memePersonne } from './regles';
+
+interface Donnees {
+  membres: Membre[]; cotisations: Cotisation[]; dons: Don[]; frais: FraisBancaire[]; depenses: Depense[];
+  bilans: Bilan[]; projets: Projet[]; projetsPrevus: ProjetPrevu[]; documents: DocumentAsso[]; parametres: ParametresBilan;
+}
+
+export interface Entree { id: string; date: string; uid: string; compte: string; role: string; action: string; detail: string; }
 
 function nettoyer<T extends object>(o: T): Record<string, unknown> {
   // Firestore refuse les valeurs "undefined" et on ne stocke pas l'id dans le document
@@ -28,6 +39,7 @@ function nettoyer<T extends object>(o: T): Record<string, unknown> {
 @Injectable({ providedIn: 'root' })
 export class DonneesService {
   private fs = inject(Firestore);
+  private auth = inject(AuthService);
 
   membres = signal<Membre[]>([]);
   cotisations = signal<Cotisation[]>([]);
@@ -62,10 +74,73 @@ export class DonneesService {
     return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T);
   }
 
-  async charger(): Promise<void> {
+  // --- Cache local : on ne relit toute la base que si un gestionnaire a modifié quelque chose ---
+  private static CLE_CACHE = 'ajdve-cache-v1';
+  private static AGE_MAX = 3 * 24 * 3600 * 1000; // sécurité : on relit au moins tous les 3 jours
+
+  private lireCache(): { v: number; t: number; d: Donnees } | null {
+    try {
+      const brut = localStorage.getItem(DonneesService.CLE_CACHE);
+      return brut ? JSON.parse(brut) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private sauverCache(v: number): void {
+    try {
+      const d: Donnees = {
+        membres: this.membres(), cotisations: this.cotisations(), dons: this.dons(), frais: this.frais(),
+        depenses: this.depenses(), bilans: this.bilans(), projets: this.projets(), projetsPrevus: this.projetsPrevus(),
+        documents: this.documents(), parametres: this.parametres(),
+      };
+      localStorage.setItem(DonneesService.CLE_CACHE, JSON.stringify({ v, t: Date.now(), d }));
+    } catch {
+      /* stockage plein ou interdit : on fonctionne simplement sans cache */
+    }
+  }
+
+  /** À appeler à la déconnexion : on ne laisse pas de données sur un téléphone partagé */
+  viderCache(): void {
+    try { localStorage.removeItem(DonneesService.CLE_CACHE); } catch { /* rien */ }
+  }
+
+  /** Numéro de version de la base (1 seule lecture) ; null si illisible */
+  private async versionServeur(): Promise<number | null> {
+    try {
+      const s = await getDoc(doc(this.fs, 'meta', 'version'));
+      return s.exists() ? Number((s.data() as { v: number }).v) || 0 : 0;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Une modification a eu lieu : on change le numéro de version pour que les autres appareils relisent */
+  private async changerVersion(): Promise<void> {
+    try {
+      const v = Date.now();
+      await setDoc(doc(this.fs, 'meta', 'version'), { v });
+      this.sauverCache(v); // cet appareil est déjà à jour
+    } catch {
+      this.viderCache();
+    }
+  }
+
+  async charger(forcer = false): Promise<void> {
     this.chargement.set(true);
     this.erreur.set('');
+    let version: number | null = null;
     try {
+      version = await this.versionServeur();
+      const c = this.lireCache();
+      if (!forcer && version !== null && c && c.v === version && Date.now() - c.t < DonneesService.AGE_MAX) {
+        this.membres.set(c.d.membres); this.cotisations.set(c.d.cotisations); this.dons.set(c.d.dons);
+        this.frais.set(c.d.frais); this.depenses.set(c.d.depenses); this.bilans.set(c.d.bilans);
+        this.projets.set(c.d.projets); this.projetsPrevus.set(c.d.projetsPrevus); this.documents.set(c.d.documents);
+        this.parametres.set(c.d.parametres);
+        this.chargement.set(false);
+        return;
+      }
       const [membres, cotisations, dons, frais, depenses, bilans, projets, documents, par, prevus] = await Promise.all([
         this.lire<Membre>('membres'),
         this.lire<Cotisation>('cotisations'),
@@ -91,6 +166,7 @@ export class DonneesService {
       this.projets.set(projets.sort((a, b) => a.ordre - b.ordre));
       this.documents.set(documents.sort((a, b) => a.ordre - b.ordre));
       if (par.exists()) this.parametres.set({ ajustement: 0, soldeBanque: 0, dateBanque: '', ...(par.data() as Partial<ParametresBilan>) });
+      if (version !== null) this.sauverCache(version);
     } catch (e: any) {
       this.erreur.set('Impossible de charger les données : ' + (e?.message ?? e));
     } finally {
@@ -98,10 +174,22 @@ export class DonneesService {
     }
   }
 
+  /** Journal « qui a fait quoi » : une ligne par action, ajoutée seulement (jamais modifiée ni supprimée) */
+  private noter(action: string, detail = ''): void {
+    const c = this.auth.compte();
+    const u = this.auth.user();
+    if (!c || !u) return;
+    void this.changerVersion();
+    addDoc(collection(this.fs, 'historique'), {
+      date: new Date().toISOString(), uid: u.uid, compte: c.nom, role: c.role, action, detail,
+    }).catch(() => undefined);
+  }
+
   // --- Membres ---
   async ajouterMembre(m: Membre): Promise<void> {
     const ref = await addDoc(collection(this.fs, 'membres'), nettoyer(m));
     this.membres.update((l) => [...l, { ...m, id: ref.id }]);
+    this.noter('Membre ajouté', `${m.prenom} (${m.ville})`);
   }
 
   async modifierMembre(m: Membre): Promise<void> {
@@ -116,17 +204,57 @@ export class DonneesService {
       this.cotisations.update((l) => l.map((c) => (c.membreId === m.id ? { ...c, membreNom: m.prenom } : c)));
     }
     this.membres.update((l) => l.map((x) => (x.id === m.id ? { ...m } : x)));
+    this.noter('Membre modifié', `${m.prenom} (${m.ville})`);
   }
 
   async supprimerMembre(id: string): Promise<void> {
+    const nom = this.membres().find((x) => x.id === id)?.prenom ?? id;
     await deleteDoc(doc(this.fs, 'membres', id));
     this.membres.update((l) => l.filter((x) => x.id !== id));
+    this.noter('Membre supprimé', nom);
+  }
+
+  /**
+   * Fusionne deux fiches de la même personne : tous les paiements de `retirer` passent sur `garder`,
+   * les informations manquantes de `garder` sont complétées, puis la fiche `retirer` est supprimée.
+   */
+  async fusionnerMembres(garderId: string, retirerId: string): Promise<{ deplaces: number }> {
+    const g = this.membres().find((x) => x.id === garderId);
+    const r = this.membres().find((x) => x.id === retirerId);
+    if (!g || !r || g.id === r.id) throw new Error('Fiches introuvables');
+    const union = (a?: number[], b?: number[]) => [...new Set([...(a ?? []), ...(b ?? [])])].sort((x, y) => x - y);
+    const fusion: Membre = {
+      ...g,
+      tel4: g.tel4 || r.tel4,
+      statut: g.statut === 'Actif' || r.statut === 'Actif' ? 'Actif' : 'Inactif',
+      engagement: g.engagement ?? r.engagement,
+      engagements: g.engagements ?? r.engagements,
+      annees: union(g.annees, r.annees),
+      anneesNC: union(g.anneesNC, r.anneesNC),
+    };
+    if (!fusion.engagements) delete fusion.engagements;
+    if (fusion.engagement === undefined) delete fusion.engagement;
+    const aDeplacer = this.cotisations().filter((c) => c.membreId === retirerId);
+    // d'abord on déplace les paiements et on complète la fiche gardée ; la fiche en double n'est supprimée qu'ensuite
+    for (let i = 0; i < aDeplacer.length; i += 400) {
+      const batch = writeBatch(this.fs);
+      for (const c of aDeplacer.slice(i, i + 400)) batch.update(doc(this.fs, 'cotisations', c.id!), { membreId: garderId, membreNom: g.prenom });
+      await batch.commit();
+    }
+    await updateDoc(doc(this.fs, 'membres', garderId), nettoyer(fusion));
+    await deleteDoc(doc(this.fs, 'membres', retirerId));
+    const ids = new Set(aDeplacer.map((c) => c.id));
+    this.cotisations.update((l) => l.map((c) => (ids.has(c.id) ? { ...c, membreId: garderId, membreNom: g.prenom } : c)));
+    this.membres.update((l) => l.filter((x) => x.id !== retirerId).map((x) => (x.id === garderId ? fusion : x)));
+    this.noter('Fiches fusionnées', `${r.prenom} (${r.ville}) → ${g.prenom} (${g.ville}) · ${aDeplacer.length} paiement(s) déplacé(s)`);
+    return { deplaces: aDeplacer.length };
   }
 
   // --- Cotisations ---
   async ajouterCotisation(c: Cotisation): Promise<void> {
     const ref = await addDoc(collection(this.fs, 'cotisations'), nettoyer(c));
     this.cotisations.update((l) => [...l, { ...c, id: ref.id }]);
+    this.noter('Cotisation saisie', `${c.membreNom} · ${c.mois}/${c.annee} · ${c.montant} €`);
   }
 
   /** Ajoute plusieurs mois d'un coup (règlement d'arriérés, paiement en avance) */
@@ -142,11 +270,13 @@ export class DonneesService {
       await batch.commit();
     }
     this.cotisations.update((l) => [...l, ...ajoutees]);
+    this.noter('Cotisations saisies', `${liste[0]?.membreNom ?? ''} · ${liste.length} mois · ${arrondir(liste.reduce((s, c) => s + c.montant, 0))} €`);
   }
 
   async modifierCotisation(id: string, montant: number): Promise<void> {
     await updateDoc(doc(this.fs, 'cotisations', id), { montant });
     this.cotisations.update((l) => l.map((x) => (x.id === id ? { ...x, montant } : x)));
+    this.noter('Cotisation modifiée', `nouveau montant ${montant} €`);
   }
 
   /** Modifie le montant de plusieurs paiements d'un coup */
@@ -158,6 +288,7 @@ export class DonneesService {
     }
     const set = new Set(ids);
     this.cotisations.update((l) => l.map((x) => (set.has(x.id!) ? { ...x, montant } : x)));
+    this.noter('Cotisations modifiées', `${ids.length} mois · nouveau montant ${montant} €`);
   }
 
   /** Supprime plusieurs paiements d'un coup (plage de mois) */
@@ -169,12 +300,14 @@ export class DonneesService {
     }
     const set = new Set(ids);
     this.cotisations.update((l) => l.filter((x) => !set.has(x.id!)));
+    this.noter('Cotisations supprimées', `${ids.length} mois`);
   }
 
   /** Frais bancaires : saisie manuelle (le solde calculé baisse du montant saisi) */
   async ajouterFrais(f: FraisBancaire): Promise<void> {
     const ref = await addDoc(collection(this.fs, 'fraisBancaires'), nettoyer(f));
     this.frais.update((l) => [...l, { ...f, id: ref.id }]);
+    this.noter('Frais bancaire ajouté', `${f.mois}/${f.annee} · ${f.montant} €`);
   }
 
   /** Frais d'une année = frais mensuels × nombre de mois (remplace ce qui existait pour cette année) */
@@ -193,6 +326,7 @@ export class DonneesService {
     }
     await batch.commit();
     this.frais.update((l) => [...l.filter((x) => x.annee !== annee), ...nouveaux]);
+    this.noter('Frais bancaires enregistrés', `${annee} · ${mensuel} € × ${nouveaux.length} mois`);
   }
 
   /** Supprime les frais en double (même année, même mois, même montant) */
@@ -211,27 +345,39 @@ export class DonneesService {
     }
     const set = new Set(aSupprimer);
     this.frais.update((l) => l.filter((x) => !set.has(x.id!)));
+    if (aSupprimer.length) this.noter('Doublons de frais supprimés', `${aSupprimer.length} ligne(s)`);
     return aSupprimer.length;
+  }
+
+  /** Dernières lignes du journal (lecture à la demande, pas en direct) */
+  async lireHistorique(): Promise<Entree[]> {
+    const snap = await getDocs(query(collection(this.fs, 'historique'), orderBy('date', 'desc'), limit(300)));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Entree);
   }
 
   async ajouterDepense(x: Depense): Promise<void> {
     const ref = await addDoc(collection(this.fs, 'depenses'), nettoyer(x));
     this.depenses.update((l) => [...l, { ...x, id: ref.id }]);
+    this.noter('Dépense ajoutée', `${x.libelle} · ${x.montant} € · T${x.trimestre} ${x.annee}`);
   }
 
   async supprimerDepense(id: string): Promise<void> {
+    const d = this.depenses().find((x) => x.id === id);
     await deleteDoc(doc(this.fs, 'depenses', id));
     this.depenses.update((l) => l.filter((x) => x.id !== id));
+    this.noter('Dépense supprimée', d ? `${d.libelle} · ${d.montant} €` : id);
   }
 
   async supprimerFrais(id: string): Promise<void> {
     await deleteDoc(doc(this.fs, 'fraisBancaires', id));
     this.frais.update((l) => l.filter((x) => x.id !== id));
+    this.noter('Frais bancaire supprimé');
   }
 
   async supprimerCotisation(id: string): Promise<void> {
     await deleteDoc(doc(this.fs, 'cotisations', id));
     this.cotisations.update((l) => l.filter((x) => x.id !== id));
+    this.noter('Cotisation supprimée');
   }
 
   // --- Import Excel ---
@@ -244,6 +390,7 @@ export class DonneesService {
   async sauverParametres(p: ParametresBilan): Promise<void> {
     await setDoc(doc(this.fs, 'parametres', 'general'), p);
     this.parametres.set(p);
+    this.noter('Solde de la banque mis à jour', `${p.soldeBanque} € au ${p.dateBanque}`);
   }
 
   anneeDejaImportee(annee: number): boolean {
@@ -306,7 +453,8 @@ export class DonneesService {
       for (const o of ops.slice(i, i + 450)) o(batch);
       await batch.commit();
     }
-    await this.charger();
+    await this.charger(true);
+    this.noter('Import d\'une année', String(p.annee ?? ''));
     return res;
   }
 
@@ -315,6 +463,7 @@ export class DonneesService {
     const ref = await addDoc(collection(this.fs, 'documents'), nettoyer(meta));
     if (donnees) await setDoc(doc(this.fs, 'documentsContenu', ref.id), { donnees });
     this.documents.update((l) => [...l, { ...meta, id: ref.id }]);
+    this.noter('Document ajouté', meta.titre ?? '');
   }
 
   async lireContenuDocument(id: string): Promise<string | null> {
@@ -324,8 +473,10 @@ export class DonneesService {
 
   async supprimerDocument(id: string): Promise<void> {
     await deleteDoc(doc(this.fs, 'documentsContenu', id)).catch(() => undefined);
+    const t = this.documents().find((x) => x.id === id)?.titre ?? id;
     await deleteDoc(doc(this.fs, 'documents', id));
     this.documents.update((l) => l.filter((x) => x.id !== id));
+    this.noter('Document supprimé', t);
   }
 
   // --- Projets ---
@@ -333,6 +484,7 @@ export class DonneesService {
     const p: Projet = { nom, total: 0, ordre: this.projets().length + 1, contributions: [], statut: 'En cours' };
     const ref = await addDoc(collection(this.fs, 'projets'), nettoyer(p));
     this.projets.update((l) => [...l, { ...p, id: ref.id }]);
+    this.noter('Projet créé', nom);
   }
 
   async enregistrerProjet(p: Projet): Promise<void> {
@@ -341,6 +493,7 @@ export class DonneesService {
     const maj = { ...p, total };
     await updateDoc(doc(this.fs, 'projets', p.id), nettoyer(maj));
     this.projets.update((l) => l.map((x) => (x.id === p.id ? maj : x)));
+    this.noter('Projet modifié', p.nom);
   }
 
   // --- Projets à réaliser ---
@@ -354,12 +507,14 @@ export class DonneesService {
     };
     const ref = await addDoc(collection(this.fs, 'projetsPrevus'), nettoyer(x));
     this.projetsPrevus.update((l) => [...l, { ...x, id: ref.id }].sort((a, b) => a.ordre - b.ordre));
+    this.noter('Projet à réaliser ajouté', x.nom);
   }
 
   async modifierProjetPrevu(p: ProjetPrevu): Promise<void> {
     const { id, ...reste } = p;
     await setDoc(doc(this.fs, 'projetsPrevus', id!), nettoyer(reste));
     this.projetsPrevus.update((l) => l.map((x) => (x.id === id ? p : x)));
+    this.noter('Projet à réaliser modifié', p.nom);
   }
 
   async supprimerProjetPrevu(id: string): Promise<void> {
@@ -373,6 +528,7 @@ export class DonneesService {
     for (const x of maj) batch.update(doc(this.fs, 'projetsPrevus', x.id!), { ordre: x.ordre });
     await batch.commit();
     this.projetsPrevus.set(maj);
+    this.noter('Projet à réaliser supprimé');
   }
 
   /** Ajoute les éléments de la liste de départ qui ne sont pas encore là (même nom = ignoré) */
@@ -395,8 +551,10 @@ export class DonneesService {
   }
 
   async supprimerProjet(id: string): Promise<void> {
+    const nomP = this.projets().find((x) => x.id === id)?.nom ?? id;
     await deleteDoc(doc(this.fs, 'projets', id));
     this.projets.update((l) => l.filter((x) => x.id !== id));
+    this.noter('Projet supprimé', nomP);
   }
 
   /** Import du fichier complet : remplace cotisations, dons, frais, dépenses, bilans et projets. */
@@ -458,7 +616,8 @@ export class DonneesService {
       for (const o of ops.slice(i, i + 450)) o(batch);
       await batch.commit();
     }
-    await this.charger();
+    await this.charger(true);
+    this.noter('Import Excel', `${c.membres.length} membres · ${c.cotisations.length} cotisations`);
     return { membres: c.membres.length, nouveaux, cotisations: c.cotisations.length };
   }
 }

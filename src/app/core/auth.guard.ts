@@ -10,8 +10,16 @@ export const authGuard: CanActivateFn = async () => {
   return auth.user() ? true : router.createUrlTree(['/login']);
 };
 
-/** Pages réservées aux administrateurs (ex. import Excel) */
+/** Pages réservées au compte admin (ex. import Excel) */
 export const adminGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  await auth.attendre();
+  return auth.isSuperAdmin() ? true : router.createUrlTree(['/tableau']);
+};
+
+/** Historique : comptes de gestion (admin, trésoriers, président) */
+export const gestionGuard: CanActivateFn = async () => {
   const auth = inject(AuthService);
   const router = inject(Router);
   await auth.attendre();

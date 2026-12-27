@@ -32,7 +32,7 @@
     <article class="projet apparait" [class.ouvert]="ouvert() === p.id">
       <button class="tete" (click)="basculer(p)">
         <div>
-          <b>{{ p.nom }} <span class="etat" [class.encours]="estEnCours(p)">{{ estEnCours(p) ? 'En cours' : 'Terminé' }}</span></b>
+          <b>{{ p.nom }} @if (anneeDe(p)) { <span class="an">{{ anneeDe(p) }}</span> } <span class="etat" [class.encours]="estEnCours(p)">{{ estEnCours(p) ? 'En cours' : 'Terminé' }}</span></b>
           <small>{{ p.contributions.length }} contributeur{{ p.contributions.length > 1 ? 's' : '' }}
             @if (part(p) > 0) { · dont {{ part(p) | currency: 'EUR' : 'symbol' : '1.0-2' }} de la caisse }</small>
         </div>
@@ -54,6 +54,9 @@
         </table>
         @if (auth.isAdmin()) {
         <div class="ajout">
+          <label class="annee-projet">Année de réalisation
+            <input pInputText type="number" class="court" placeholder="2024" [ngModel]="anneeDe(p)" (change)="changerAnnee(p, $any($event.target).value)" />
+          </label>
           <p-select [options]="options()" [(ngModel)]="choix" optionLabel="label" optionValue="value" placeholder="Contributeur" [filter]="true" appendTo="body" />
           <input pInputText type="number" class="court" placeholder="€" [(ngModel)]="montant" />
           <p-button icon="pi pi-plus" label="Ajouter" (onClick)="ajouter(p)" />

@@ -27,6 +27,9 @@ small { color: var(--muted); }
 .chg { display: flex; gap: .5rem; flex-wrap: wrap; }
 .chg > * { flex: 1; min-width: 9rem; }
 .aide-chg { color: var(--muted); font-size: .78rem; }
+.fus { margin: 0 0 .4rem; }
+.rouge { color: #dc2626; font-weight: 600; }
+.attention { color: #92400e; background: #fef3c7; border-radius: 8px; padding: .5rem .7rem; font-size: .85rem; margin: .3rem 0 0; }
 
 @media (max-width: 700px) {
   .tableau { overflow-x: hidden; }

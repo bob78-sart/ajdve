@@ -7,7 +7,9 @@
 .burger { background: none; border: 0; color: #fff; font-size: 1.3rem; cursor: pointer; }
 .cadre { display: flex; min-height: 100dvh; }
 .menu { width: 15rem; color: #fff; display: flex; flex-direction: column; padding: 1.1rem .8rem; gap: .3rem; position: sticky; top: 0; height: 100dvh;
+  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
   background: linear-gradient(180deg, #0b3b38 0%, #0f5c56 100%); }
+.menu > * { flex-shrink: 0; }
 .marque { display: flex; align-items: center; gap: .7rem; padding: .2rem .4rem 1.2rem; }
 .marque strong { display: block; letter-spacing: .08em; font-size: 1.1rem; }
 .marque small { color: #99f6e4; font-size: .7rem; }
@@ -27,7 +29,8 @@
   .burger { font-size: 1.7rem; padding: .3rem .6rem; min-width: 2.8rem; min-height: 2.8rem; }
   .menu a, .sortie { font-size: 1.05rem; padding: .85rem 1rem; }
   .cadre { display: block; }
-  .menu { position: fixed; z-index: 30; top: 0; left: 0; transform: translateX(-105%); visibility: hidden; transition: transform .25s, visibility .25s; }
+  /* sur téléphone la barre du navigateur masque le bas : on laisse de la place pour faire défiler jusqu'à « Déconnexion » */
+  .menu { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); position: fixed; z-index: 30; top: 0; left: 0; transform: translateX(-105%); visibility: hidden; transition: transform .25s, visibility .25s; }
   .menu.ouvert { transform: none; visibility: visible; box-shadow: var(--ombre-fort); }
   .contenu { padding: .9rem; }
 }

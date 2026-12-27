@@ -31,8 +31,23 @@ export class Projets {
 
   liste = computed(() => {
     const q = norm(this.recherche());
-    return this.d.projets().filter((p) => !q || norm(p.nom).includes(q) || p.contributions.some((c) => norm(c.nom).includes(q)));
+    return this.d
+      .projets()
+      .filter((p) => !q || norm(p.nom).includes(q) || p.contributions.some((c) => norm(c.nom).includes(q)))
+      .sort((a, b) => b.ordre - a.ordre); // dernier projet réalisé en premier (l'ordre du fichier est chronologique ; un nouveau projet reçoit le numéro suivant)
   });
+
+  /** Année saisie, sinon une année « 20xx » écrite dans le nom du projet */
+  anneeDe(p: Projet): number | null {
+    if (p.annee) return p.annee;
+    const m = /\b(20\d{2})\b/.exec(p.nom);
+    return m ? Number(m[1]) : null;
+  }
+
+  async changerAnnee(p: Projet, v: unknown) {
+    const n = Number(v);
+    await this.d.enregistrerProjet({ ...p, annee: n >= 2000 && n <= 2100 ? n : 0 });
+  }
 
   totalGeneral = computed(() => arrondir(this.d.projets().reduce((s, p) => s + p.total, 0)));
   partCaisse = computed(() =>

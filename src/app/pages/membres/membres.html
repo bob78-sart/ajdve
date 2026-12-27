@@ -38,6 +38,7 @@
         <td class="actions">
           @if (auth.isAdmin()) {
             <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" (onClick)="ouvrir(m)" />
+            <p-button icon="pi pi-clone" [text]="true" [rounded]="true" severity="secondary" title="Fusionner" (onClick)="ouvrirFusion(m)" aria-label="Fusionner" />
             <p-button icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger" (onClick)="supprimer(m)" />
           }
         </td>
@@ -79,5 +80,27 @@
   <ng-template #footer>
     <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="dialogOuvert = false" />
     <p-button label="Enregistrer" icon="pi pi-check" [loading]="enCours()" (onClick)="enregistrer()" />
+  </ng-template>
+</p-dialog>
+
+<p-dialog [(visible)]="fusionOuverte" header="Fusionner deux fiches" [modal]="true" [draggable]="false"
+          [style]="{ width: '28rem' }" [breakpoints]="{ '480px': '95vw' }">
+  @if (source) {
+    <div class="champs">
+      <p class="fus">La fiche <b>{{ source.prenom }} ({{ source.ville }}{{ source.tel4 ? ', …' + source.tel4 : '' }})</b>
+        <span class="rouge">disparaît</span> et ses {{ nbPaiements(source.id!) }} paiement(s) passent sur la fiche choisie ci-dessous.</p>
+      <label>Fiche à conserver</label>
+      <p-select [options]="candidats()" optionLabel="etiquette" optionValue="id" [(ngModel)]="garderId"
+                placeholder="Choisir la fiche à garder" [filter]="true" appendTo="body" />
+      @if (moisEnDouble > 0) {
+        <p class="attention">⚠ {{ moisEnDouble }} mois sont payés sur les deux fiches : ils resteront en double. Vérifiez ensuite dans Cotisations.</p>
+      }
+      <small class="aide-chg">Le téléphone, le statut et les années manquants sur la fiche conservée sont repris de l'autre. La ville de la fiche conservée ne change pas : modifiez-la ensuite si besoin.</small>
+      @if (fusionErreur()) { <p class="erreur">{{ fusionErreur() }}</p> }
+    </div>
+  }
+  <ng-template #footer>
+    <p-button label="Annuler" severity="secondary" [text]="true" (onClick)="fusionOuverte = false" />
+    <p-button label="Fusionner" icon="pi pi-check" [loading]="enCours()" [disabled]="!garderId" (onClick)="fusionner()" />
   </ng-template>
 </p-dialog>

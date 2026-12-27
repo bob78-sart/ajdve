@@ -59,3 +59,6 @@ h1 { margin: 0; color: var(--brand); }
   .t th { font-size: .8rem; line-height: 1.15; }
   .defil { overflow-x: auto; }
 }
+
+.an { font-size: .72rem; background: #e0f2fe; color: #0369a1; border-radius: 999px; padding: .1rem .5rem; margin-left: .25rem; }
+.annee-projet { display: flex; flex-direction: column; font-size: .75rem; color: var(--muted); gap: .15rem; }

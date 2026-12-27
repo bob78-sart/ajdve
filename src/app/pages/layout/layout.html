@@ -1,6 +1,8 @@
 <header class="topbar">
   <button class="burger" (click)="ouvert.set(!ouvert())" aria-label="Menu"><i class="pi pi-bars"></i></button>
   <span class="pastille">A</span><strong>AJDVE</strong>
+  <span class="espace"></span>
+  <button class="burger actualiser" (click)="actualiser()" [disabled]="d.chargement()" aria-label="Actualiser les données" title="Actualiser les données"><i class="pi pi-refresh" [class.pi-spin]="d.chargement()"></i></button>
 </header>
 
 @if (ouvert()) { <div class="voile" (click)="ouvert.set(false)"></div> }
@@ -21,14 +23,18 @@
     <a routerLink="/documents" routerLinkActive="actif"><i class="pi pi-folder"></i> Documents</a>
     <a routerLink="/aide" routerLinkActive="actif"><i class="pi pi-question-circle"></i> Aide</a>
     @if (auth.isAdmin()) {
+      <a routerLink="/historique" routerLinkActive="actif"><i class="pi pi-history"></i> Historique</a>
+    }
+    @if (auth.isSuperAdmin()) {
       <a routerLink="/import" routerLinkActive="actif"><i class="pi pi-upload"></i> Import Excel</a>
     }
 
     <span class="espace"></span>
     <div class="profil">
       <i class="pi pi-user"></i>
-      <span>{{ auth.isAdmin() ? auth.user()?.email : 'Consultation (lecture seule)' }}</span>
+      <span>{{ auth.compte() ? auth.compte()?.nom + ' · ' + libelle[auth.compte()!.role] : 'Consultation (lecture seule)' }}</span>
     </div>
+    <button class="sortie" (click)="$event.stopPropagation(); actualiser()"><i class="pi pi-refresh" [class.pi-spin]="d.chargement()"></i> Actualiser les données</button>
     <button class="sortie" (click)="sortir()"><i class="pi pi-sign-out"></i> Déconnexion</button>
   </nav>
 

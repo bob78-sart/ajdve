@@ -2,19 +2,41 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Administrateurs : mêmes UID que environment.adminUids
-    function estAdmin() {
+    // ⚠️ Remplacez par les vrais UID (Firebase → Authentication → Users → colonne « Identifiant de l'utilisateur »)
+    // Gestion = compte admin + 2 trésoriers + président. Secrétariat = compte secrétariat.
+    function gestion() {
       return request.auth != null && request.auth.uid in [
-        'COLLEZ_ICI_UID_ADMIN_1',
-        'COLLEZ_ICI_UID_ADMIN_2'
+        'UID_ADMIN', 'L2ldEj01J2ckTYRnBvHdDiu4IKc2', 'ABgsszzKWAMn7qpcu9tz1z3gQUh1', 'EQ4ZKUG9TKewJOJbbUiqR0HkCtQ2'
       ];
     }
+    function secretariat() {
+      return request.auth != null && request.auth.uid in ['vpjgjiuB3HcXUi9aWFEQEFpgzw92'];
+    }
+    function connecte() { return request.auth != null; }
 
-    // Lecture : tout utilisateur connecté (administrateur ou membre en consultation anonyme)
-    // Écriture : administrateurs uniquement
-    match /{document=**} {
-      allow read: if request.auth != null;
-      allow write: if estAdmin();
+    // Chiffres, membres, projets : lecture pour tous les connectés, écriture pour la gestion
+    match /membres/{id}         { allow read: if connecte(); allow write: if gestion(); }
+    match /cotisations/{id}     { allow read: if connecte(); allow write: if gestion(); }
+    match /dons/{id}            { allow read: if connecte(); allow write: if gestion(); }
+    match /fraisBancaires/{id}  { allow read: if connecte(); allow write: if gestion(); }
+    match /depenses/{id}        { allow read: if connecte(); allow write: if gestion(); }
+    match /bilans/{id}          { allow read: if connecte(); allow write: if gestion(); }
+    match /projets/{id}         { allow read: if connecte(); allow write: if gestion(); }
+    match /projetsPrevus/{id}   { allow read: if connecte(); allow write: if gestion(); }
+    match /parametres/{id}      { allow read: if connecte(); allow write: if gestion(); }
+
+    // Documents (PV, statuts, règlement, organigramme) : gestion + secrétariat
+    match /documents/{id}        { allow read: if connecte(); allow write: if gestion() || secretariat(); }
+    match /documentsContenu/{id} { allow read: if connecte(); allow write: if gestion() || secretariat(); }
+
+    // Numéro de version : permet aux téléphones de ne relire la base que si quelque chose a changé
+    match /meta/{id} { allow read: if connecte(); allow write: if gestion() || secretariat(); }
+
+    // Historique « qui a fait quoi » : lecture gestion ; on peut seulement AJOUTER, jamais modifier ni supprimer
+    match /historique/{id} {
+      allow read: if gestion();
+      allow create: if (gestion() || secretariat()) && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
     }
   }
 }

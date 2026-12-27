@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -8,6 +9,7 @@ import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { DonneesService } from '../../core/donnees.service';
 import { norm } from '../../core/outils';
+import { cleNom } from '../../core/regles';
 import { Membre } from '../../models/models';
 
 const COULEURS = ['#0d9488', '#f59e0b', '#6366f1', '#e11d48', '#0ea5e9', '#84cc16', '#a855f7', '#f97316'];
@@ -21,6 +23,7 @@ const COULEURS = ['#0d9488', '#f59e0b', '#6366f1', '#e11d48', '#0ea5e9', '#84cc1
 export class Membres {
   d = inject(DonneesService);
   auth = inject(AuthService);
+  private route = inject(ActivatedRoute);
 
   statuts = ['Actif', 'Inactif'];
   engagements = [5, 10, 15, 20, 25, 30];
@@ -31,7 +34,8 @@ export class Membres {
   chgAnnee: number | null = null; // changement de tarif à partir de cette année
   chgMontant: number | null = null;
   recherche = signal('');
-  filtreStatut = signal('');
+  /** Arrivée depuis le tableau de bord : ?statut=Actif ou ?statut=Inactif */
+  filtreStatut = signal(['Actif', 'Inactif'].includes(this.route.snapshot.queryParamMap.get('statut') ?? '') ? this.route.snapshot.queryParamMap.get('statut')! : '');
 
   dialogOuvert = false;
   enCours = signal(false);
@@ -100,6 +104,58 @@ export class Membres {
       this.dialogOuvert = false;
     } catch (e: any) {
       this.erreur.set('Enregistrement impossible : ' + (e?.message ?? e));
+    } finally {
+      this.enCours.set(false);
+    }
+  }
+
+  // --- Fusion de deux fiches de la même personne ---
+  fusionOuverte = false;
+  source: Membre | null = null; // la fiche en double (celle qui disparaît)
+  garderId: string | null = null; // la fiche conservée
+  fusionErreur = signal('');
+
+  /** Fiches proposées : celles qui ressemblent (même nom) en premier, puis toutes les autres */
+  candidats = computed(() => {
+    const s = this.source;
+    if (!s) return [];
+    const autres = this.d.membres().filter((x) => x.id !== s.id);
+    const proches = autres.filter((x) => cleNom(x.prenom) === cleNom(s.prenom));
+    const reste = autres.filter((x) => cleNom(x.prenom) !== cleNom(s.prenom));
+    return [...proches, ...reste].map((x) => ({
+      id: x.id!,
+      etiquette: `${x.prenom} · ${x.ville}${x.tel4 ? ' · …' + x.tel4 : ''} (${this.nbPaiements(x.id!)} paiements)`,
+    }));
+  });
+
+  nbPaiements(id: string): number {
+    return this.d.cotisations().filter((c) => c.membreId === id).length;
+  }
+
+  /** Mois payés sur les deux fiches : on les signale, ils resteront en double sur la fiche gardée */
+  get moisEnDouble(): number {
+    if (!this.source || !this.garderId) return 0;
+    const a = new Set(this.d.cotisations().filter((c) => c.membreId === this.source!.id).map((c) => c.annee * 100 + c.mois));
+    return this.d.cotisations().filter((c) => c.membreId === this.garderId && a.has(c.annee * 100 + c.mois)).length;
+  }
+
+  ouvrirFusion(m: Membre) {
+    this.source = m;
+    const proche = this.d.membres().find((x) => x.id !== m.id && cleNom(x.prenom) === cleNom(m.prenom));
+    // par défaut on garde la fiche qui a le plus de paiements
+    this.garderId = proche ? (this.nbPaiements(proche.id!) >= this.nbPaiements(m.id!) ? proche.id! : null) : null;
+    this.fusionErreur.set('');
+    this.fusionOuverte = true;
+  }
+
+  async fusionner() {
+    if (!this.source?.id || !this.garderId) return this.fusionErreur.set('Choisissez la fiche à conserver.');
+    this.enCours.set(true);
+    try {
+      await this.d.fusionnerMembres(this.garderId, this.source.id);
+      this.fusionOuverte = false;
+    } catch (e: any) {
+      this.fusionErreur.set('Fusion impossible : ' + (e?.message ?? e));
     } finally {
       this.enCours.set(false);
     }
